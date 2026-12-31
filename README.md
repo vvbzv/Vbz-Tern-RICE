@@ -31,30 +31,47 @@ Based on [illustriousdevelopment/tern-themes](https://github.com/illustriousdeve
 2. **Python 3.8+** on PATH as `python3` (the `powerline` plugin runs `collect.py`; `install.sh` also uses `python3` to merge settings). On Windows, make sure `python3` resolves to a real interpreter (not the Microsoft Store alias).
 3. **JetBrainsMono Nerd Font** installed — family `JetBrainsMono NFM` / `JetBrainsMono Nerd Font`.
    Get it from [Nerd Fonts releases](https://github.com/ryanoasis/nerd-fonts/releases) (`JetBrainsMono.zip`), then install the TTF files. Without it, `slateline.css` falls back to Berkeley Mono or system monospace.
-4. `omp` (optional, for the `omp-stats` widgets): the plugin reads `~/.omp/agent/sessions/**/*.jsonl`. Without omp sessions the omp-stats widgets simply stay hidden.
+4. **Noto Sans Thai** installed in Regular, Medium, SemiBold and Bold, from [Google Fonts](https://fonts.google.com/noto/specimen/Noto+Sans+Thai). Without it, chat sentences use Segoe UI or the system sans-serif.
+5. `omp` (optional, for the `omp-stats` widgets): the plugin reads `~/.omp/agent/sessions/**/*.jsonl`. Without omp sessions the omp-stats widgets simply stay hidden.
 
 ## Install
 
-```sh
-git clone https://github.com/vvbzv/Vbz-Tern-RICE
-```
+### One command (everything)
 
-### Windows (PowerShell)
+Installs the theme, plugins and settings. Run it again to update.
+
+Windows (PowerShell):
 
 ```powershell
-cd Vbz-Tern-RICE
-PowerShell -ExecutionPolicy Bypass -File .\install.ps1
+irm https://raw.githubusercontent.com/vvbzv/Vbz-Tern-RICE/main/install.ps1 | iex
 ```
 
-### macOS / Linux
+macOS / Linux:
 
 ```sh
-cd Vbz-Tern-RICE
-chmod +x install.sh
-./install.sh
+curl -fsSL https://raw.githubusercontent.com/vvbzv/Vbz-Tern-RICE/main/install.sh | bash
 ```
 
-Then in every open Tern window run **Reload settings** and **Reload plugins** from the command palette (or restart Tern). On Windows the Tern config dir defaults to `%APPDATA%\Tern`; override with `-TernConfig`. On macOS/Linux it defaults to `~/Library/Application Support/Tern` / `~/.config/tern`; override with `TERN_CONFIG_DIR`.
+Then restart Tern. The preset replaces matching keys in your `settings.json` and keeps the others; the previous file is saved beside it as `settings.json.<date>.bak`. Fonts are not installed for you (see above). To install into another Tern config dir, set the `TERN_CONFIG_DIR` environment variable first.
+
+### Plugins only
+
+Leaves your colors and settings alone. Add `--force` to update an installed copy.
+
+```sh
+tern plugin install github.com/vvbzv/Vbz-Tern-RICE/plugins/slateline
+tern plugin install github.com/vvbzv/Vbz-Tern-RICE/plugins/powerline
+tern plugin install github.com/vvbzv/Vbz-Tern-RICE/plugins/omp-stats
+```
+
+### From a clone
+
+```sh
+git clone https://github.com/vvbzv/Vbz-Tern-RICE
+cd Vbz-Tern-RICE
+powershell -ExecutionPolicy Bypass -File .\install.ps1   # Windows
+./install.sh                                             # macOS / Linux
+```
 
 ### Manual install
 
