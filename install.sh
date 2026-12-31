@@ -78,7 +78,7 @@ PY
 
     echo "Vbz Tern RICE installed into $config"
     echo "Restart Tern to apply everything."
-    echo "Fonts to install: JetBrainsMono Nerd Font, and Noto Sans Thai (Regular, Medium, SemiBold, Bold)."
+    echo "Fonts to install by hand: JetBrainsMono Nerd Font, and Noto Sans Thai (fonts/NotoSansThai in the repo)."
 }
 
 main "$@"

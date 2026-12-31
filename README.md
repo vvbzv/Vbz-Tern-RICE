@@ -13,6 +13,7 @@ Based on [illustriousdevelopment/tern-themes](https://github.com/illustriousdeve
 | `plugins/powerline/` | Powerline widgets plugin (Spotify, CPU, date, clock, host) with **Windows fixes** in `collect.py`: `strftime("%-d")` replaced by `now.day`, and CPU sampling via `GetSystemTimes` (no `/proc` or macOS APIs). |
 | `plugins/omp-stats/` | Custom widget plugin: reads the focused omp session JSONL (`~/.omp/agent/sessions`) and offers 5 widget-bar stats — `omp-stats/stream` (tok/s + sparkline), `tokens`, `cost`, `cache` (ring/bar cache hit), `context`. |
 | `settings/settings.json` | My Tern `settings.json` snapshot: `theme_dark: slateline`, 12px JetBrainsMono NFM, vertical tabs, widget bar order (Tern defaults + `omp-stats/*` + `powerline/*`). |
+| `fonts/NotoSansThai/` | Noto Sans Thai, the chat sentence font (SIL Open Font License, see `OFL.txt` there). |
 | `install.ps1` / `install.sh` | Copy the theme and plugins into Tern's config folder and merge the settings preset. |
 
 ### Visual / behavior mods applied
@@ -29,16 +30,16 @@ Based on [illustriousdevelopment/tern-themes](https://github.com/illustriousdeve
 
 1. **Tern 1.0.8+** (`tern` on PATH).
 2. **Python 3.8+** on PATH as `python3` (the `powerline` plugin runs `collect.py`; `install.sh` also uses `python3` to merge settings). On Windows, make sure `python3` resolves to a real interpreter (not the Microsoft Store alias).
-3. **JetBrainsMono Nerd Font** installed — family `JetBrainsMono NFM` / `JetBrainsMono Nerd Font`.
+3. **JetBrainsMono Nerd Font** (the Windows installer installs it; by hand on macOS/Linux) — family `JetBrainsMono NFM` / `JetBrainsMono Nerd Font`.
    Get it from [Nerd Fonts releases](https://github.com/ryanoasis/nerd-fonts/releases) (`JetBrainsMono.zip`), then install the TTF files. Without it, `slateline.css` falls back to Berkeley Mono or system monospace.
-4. **Noto Sans Thai** installed in Regular, Medium, SemiBold and Bold, from [Google Fonts](https://fonts.google.com/noto/specimen/Noto+Sans+Thai). Without it, chat sentences use Segoe UI or the system sans-serif.
+4. **Noto Sans Thai** in Regular, Medium, SemiBold and Bold (the Windows installer installs it; on macOS/Linux install the files in `fonts/NotoSansThai/`). Without it, chat sentences use Segoe UI or the system sans-serif.
 5. `omp` (optional, for the `omp-stats` widgets): the plugin reads `~/.omp/agent/sessions/**/*.jsonl`. Without omp sessions the omp-stats widgets simply stay hidden.
 
 ## Install
 
 ### One command (everything)
 
-Installs the theme, plugins and settings. Run it again to update.
+Installs the theme, plugins and settings, and on Windows the fonts too. Run it again to update.
 
 Windows (PowerShell):
 
@@ -52,7 +53,7 @@ macOS / Linux:
 curl -fsSL https://raw.githubusercontent.com/vvbzv/Vbz-Tern-RICE/main/install.sh | bash
 ```
 
-Then restart Tern. The preset replaces matching keys in your `settings.json` and keeps the others; the previous file is saved beside it as `settings.json.<date>.bak`. Fonts are not installed for you (see above). To install into another Tern config dir, set the `TERN_CONFIG_DIR` environment variable first.
+Then restart Tern. The preset replaces matching keys in your `settings.json` and keeps the others; the previous file is saved beside it as `settings.json.<date>.bak`. On Windows, missing fonts are installed for the current user only, without administrator rights: Noto Sans Thai from this repo and JetBrainsMono Nerd Font v3.5.1 from the official release (about 7 MB, checksum verified). On macOS/Linux install them yourself (see above). To install into another Tern config dir, set the `TERN_CONFIG_DIR` environment variable first.
 
 ### Plugins only
 
