@@ -1,6 +1,14 @@
 # Vbz Tern RICE
 
-My Tern 1.0.8 setup: **Slateline** chrome + **Night Owl Black** palette + **JetBrains Mono Nerd Font** + custom widget bar mods, including the `omp-stats` widget plugin.
+My Tern 1.0.8 setup: **Slateline** chrome + **Night Owl Black** palette + **JetBrains Mono Nerd Font** (terminal, code, UI) + **Noto Sans Thai** (chat sentences) + custom widget bar mods, including the `omp-stats` widget plugin.
+
+**Quick install on Windows** (PowerShell; needs Tern and Python 3), theme, plugins, settings and fonts in one go:
+
+```powershell
+irm https://raw.githubusercontent.com/vvbzv/Vbz-Tern-RICE/main/install.ps1 | iex
+```
+
+macOS / Linux and other ways: see [Install](#install).
 
 Based on [illustriousdevelopment/tern-themes](https://github.com/illustriousdevelopment/tern-themes) (`cb2714a`, MIT). The original theme is Slateline; this repo keeps its layout/CSS structure and changes the palette, font, chat typography, widget plugins, and Tern settings.
 
@@ -14,7 +22,7 @@ Based on [illustriousdevelopment/tern-themes](https://github.com/illustriousdeve
 | `plugins/omp-stats/` | Custom widget plugin: reads the focused omp session JSONL (`~/.omp/agent/sessions`) and offers 5 widget-bar stats — `omp-stats/stream` (tok/s + sparkline), `tokens`, `cost`, `cache` (ring/bar cache hit), `context`. |
 | `settings/settings.json` | My Tern `settings.json` snapshot: `theme_dark: slateline`, 12px JetBrainsMono NFM, vertical tabs, widget bar order (Tern defaults + `omp-stats/*` + `powerline/*`). |
 | `fonts/NotoSansThai/` | Noto Sans Thai, the chat sentence font (SIL Open Font License, see `OFL.txt` there). |
-| `install.ps1` / `install.sh` | Copy the theme and plugins into Tern's config folder and merge the settings preset. |
+| `install.ps1` / `install.sh` | Copy the theme and plugins into Tern's config folder and merge the settings preset, keeping a backup. `install.ps1` also installs the fonts. |
 
 ### Visual / behavior mods applied
 
@@ -23,7 +31,7 @@ Based on [illustriousdevelopment/tern-themes](https://github.com/illustriousdeve
 - **Thinking blocks**: heavily muted near the black background so reasoning recedes behind the final answer — body `#1f242b`, header `#252b33` at 70% opacity; brighten on hover (`#546373` body, `#5f7e97` header).
 - **Tool-call / work rows**: `.sf-tool.sf-work > .sf-tool-head` and `.sf-work .sf-row` at `opacity: 0.58`, full opacity on hover or when expanded.
 - **Chat boxes** (exact Night Owl Black colors): final answers in `#011627` with a `#5f7e97` border, your messages in `#131313` with a `#3b3b3b` border. The answer box appears once the turn finishes; mid-turn messages stay unboxed.
-- **Chat sentence font**: `Noto Sans Thai`, falling back to `Segoe UI`; code, terminal and UI stay in JetBrains Mono. Change it with `--sl-read-face`, `--sl-read-ws` and `--sl-read-ls` in `slateline.css`, where the presets (including the previous JetBrains Mono look) are listed. Install [Noto Sans Thai](https://fonts.google.com/noto/specimen/Noto+Sans+Thai) (Regular, Medium, SemiBold and Bold) on each machine: sentences use Medium 500 (`--sl-read-weight`), bold and headings SemiBold 600. `--sl-read-scale: 1.026` scales it to the same drawn letter height as JetBrains Mono.
+- **Chat sentence font**: `Noto Sans Thai`, falling back to `Segoe UI`; code, terminal and UI stay in JetBrains Mono. Change it with `--sl-read-face`, `--sl-read-ws` and `--sl-read-ls` in `slateline.css`, where the presets (including the previous JetBrains Mono look) are listed. Sentences use Medium 500 (`--sl-read-weight`), bold and headings SemiBold 600. `--sl-read-scale: 1.026` scales it to the same drawn letter height as JetBrains Mono.
 - **Widget bar**: Tern defaults + `omp-stats/{context,stream,tokens,cost,cache}` + `powerline/{music,cpu,date,clock,host}` (order as in `settings/settings.json`).
 
 ## Requirements on a new machine
@@ -84,6 +92,8 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1   # Windows
 | `plugins/omp-stats/*` | `plugins/omp-stats/*` |
 | `settings/settings.json` keys | merge into `settings.json` |
 
+Then install the fonts: the files in `fonts/NotoSansThai/`, and JetBrainsMono Nerd Font (see [Requirements](#requirements-on-a-new-machine)).
+
 Tern config dir: `%APPDATA%\Tern` (Windows), `~/Library/Application Support/Tern` (macOS), `~/.config/tern` or `$XDG_CONFIG_HOME/tern` (Linux).
 
 ## Widget notes
@@ -99,6 +109,7 @@ Tern config dir: `%APPDATA%\Tern` (Windows), `~/Library/Application Support/Tern
 - [illustriousdevelopment/tern-themes](https://github.com/illustriousdevelopment/tern-themes) — Slateline chrome, palette format, powerline widgets (MIT, see `LICENSE`).
 - [thedavej/night-owl-black](https://github.com/thedavej/night-owl-black) — Night Owl Black colors.
 - [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts) — JetBrainsMono Nerd Font.
+- [notofonts/thai](https://github.com/notofonts/thai) — Noto Sans Thai (SIL Open Font License 1.1, see `fonts/NotoSansThai/OFL.txt`).
 - `omp-stats` plugin — local addition.
 
-MIT licensed; see `LICENSE`.
+MIT licensed, see `LICENSE`; the bundled Noto Sans Thai fonts are under the SIL Open Font License instead.
