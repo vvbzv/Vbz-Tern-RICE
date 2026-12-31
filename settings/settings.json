@@ -1,0 +1,59 @@
+{
+  "theme_dark": "slateline",
+  "font_size": 12,
+  "tabs": "Vertical",
+  "ui_font_size": 12,
+  "widgets": [
+    {
+      "id": "cwd"
+    },
+    {
+      "id": "git"
+    },
+    {
+      "id": "run"
+    },
+    {
+      "id": "spacer"
+    },
+    {
+      "id": "omp-stats/context"
+    },
+    {
+      "id": "omp-stats/stream"
+    },
+    {
+      "id": "omp-stats/tokens"
+    },
+    {
+      "id": "omp-stats/cost"
+    },
+    {
+      "id": "omp-stats/cache"
+    },
+    {
+      "id": "powerline/music"
+    },
+    {
+      "id": "lines"
+    },
+    {
+      "id": "size"
+    },
+    {
+      "id": "powerline/cpu"
+    },
+    {
+      "id": "powerline/date"
+    },
+    {
+      "id": "powerline/clock"
+    },
+    {
+      "id": "powerline/host"
+    }
+  ],
+  "font_weight": 600,
+  "font_family": "JetBrainsMono NFM",
+  "ui_font": "JetBrainsMono Nerd Font"
+}

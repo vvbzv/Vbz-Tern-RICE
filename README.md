@@ -1,0 +1,86 @@
+# Vbz Tern RICE
+
+My Tern 1.0.8 setup: **Slateline** chrome + **Night Owl Black** palette + **JetBrains Mono Nerd Font** + custom widget bar mods, including the `omp-stats` widget plugin.
+
+Based on [illustriousdevelopment/tern-themes](https://github.com/illustriousdevelopment/tern-themes) (`cb2714a`, MIT). The original theme is Slateline; this repo keeps its layout/CSS structure and changes the palette, font, chat typography, widget plugins, and Tern settings.
+
+## What's inside
+
+| Path | What it is |
+| --- | --- |
+| `themes/slateline.json` | Tern + omp theme palette — Slateline recolored to **Night Owl Black** (`#000000` editor, `#131313` chrome, `#a599e9`/`#7e57c2` accents, `#d6deeb`/`#8badc1` ink, Night Owl syntax + ANSI). |
+| `plugins/slateline/` | Slateline chrome plugin (Tern plugin). Includes the Night Owl Black CSS variables, `JetBrainsMono NFM` UI face, muted thinking blocks, dimmed tool/work rows, boxed final answers, and squarish chrome. |
+| `plugins/powerline/` | Powerline widgets plugin (Spotify, CPU, date, clock, host) with **Windows fixes** in `collect.py`: `strftime("%-d")` replaced by `now.day`, and CPU sampling via `GetSystemTimes` (no `/proc` or macOS APIs). |
+| `plugins/omp-stats/` | Custom widget plugin: reads the focused omp session JSONL (`~/.omp/agent/sessions`) and offers 5 widget-bar stats — `omp-stats/stream` (tok/s + sparkline), `tokens`, `cost`, `cache` (ring/bar cache hit), `context`. |
+| `settings/settings.json` | My Tern `settings.json` snapshot: `theme_dark: slateline`, 12px JetBrainsMono NFM, vertical tabs, widget bar order (Tern defaults + `omp-stats/*` + `powerline/*`). |
+| `install.ps1` / `install.sh` | Copy the theme and plugins into Tern's config folder and merge the settings preset. |
+
+### Visual / behavior mods applied
+
+- **Palette**: Night Owl Black (from [thedavej/night-owl-black](https://github.com/thedavej/night-owl-black)).
+- **UI + terminal font**: `JetBrainsMono NFM` (Nerd Font Mono), 12px UI/terminal. `slateline.css` `--sl-face` puts it first; falls back to Berkeley Mono / system monospace if absent.
+- **Thinking blocks**: heavily muted near the black background so reasoning recedes behind the final answer — body `#1f242b`, header `#252b33` at 70% opacity; brighten on hover (`#546373` body, `#5f7e97` header).
+- **Tool-call / work rows**: `.sf-tool.sf-work > .sf-tool-head` and `.sf-work .sf-row` at `opacity: 0.58`, full opacity on hover or when expanded.
+- **Chat boxes** (exact Night Owl Black colors): final answers in `#011627` with a `#5f7e97` border, your messages in `#131313` with a `#3b3b3b` border. The answer box appears once the turn finishes; mid-turn messages stay unboxed.
+- **Chat sentence font**: `Noto Sans Thai`, falling back to `Segoe UI`; code, terminal and UI stay in JetBrains Mono. Change it with `--sl-read-face`, `--sl-read-ws` and `--sl-read-ls` in `slateline.css`, where the presets (including the previous JetBrains Mono look) are listed. Install [Noto Sans Thai](https://fonts.google.com/noto/specimen/Noto+Sans+Thai) (Regular, Medium, SemiBold and Bold) on each machine: sentences use Medium 500 (`--sl-read-weight`), bold and headings SemiBold 600. `--sl-read-scale: 1.026` scales it to the same drawn letter height as JetBrains Mono.
+- **Widget bar**: Tern defaults + `omp-stats/{context,stream,tokens,cost,cache}` + `powerline/{music,cpu,date,clock,host}` (order as in `settings/settings.json`).
+
+## Requirements on a new machine
+
+1. **Tern 1.0.8+** (`tern` on PATH).
+2. **Python 3.8+** on PATH as `python3` (the `powerline` plugin runs `collect.py`; `install.sh` also uses `python3` to merge settings). On Windows, make sure `python3` resolves to a real interpreter (not the Microsoft Store alias).
+3. **JetBrainsMono Nerd Font** installed — family `JetBrainsMono NFM` / `JetBrainsMono Nerd Font`.
+   Get it from [Nerd Fonts releases](https://github.com/ryanoasis/nerd-fonts/releases) (`JetBrainsMono.zip`), then install the TTF files. Without it, `slateline.css` falls back to Berkeley Mono or system monospace.
+4. `omp` (optional, for the `omp-stats` widgets): the plugin reads `~/.omp/agent/sessions/**/*.jsonl`. Without omp sessions the omp-stats widgets simply stay hidden.
+
+## Install
+
+```sh
+git clone https://github.com/vvbzv/Vbz-Tern-RICE
+```
+
+### Windows (PowerShell)
+
+```powershell
+cd Vbz-Tern-RICE
+PowerShell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+### macOS / Linux
+
+```sh
+cd Vbz-Tern-RICE
+chmod +x install.sh
+./install.sh
+```
+
+Then in every open Tern window run **Reload settings** and **Reload plugins** from the command palette (or restart Tern). On Windows the Tern config dir defaults to `%APPDATA%\Tern`; override with `-TernConfig`. On macOS/Linux it defaults to `~/Library/Application Support/Tern` / `~/.config/tern`; override with `TERN_CONFIG_DIR`.
+
+### Manual install
+
+| Copy from repo | To Tern config dir |
+| --- | --- |
+| `themes/slateline.json` | `themes/slateline.json` (and optionally `~/.omp/agent/themes/slateline.json` for omp outside Tern) |
+| `plugins/slateline/*` | `plugins/slateline/*` |
+| `plugins/powerline/*` | `plugins/powerline/*` |
+| `plugins/omp-stats/*` | `plugins/omp-stats/*` |
+| `settings/settings.json` keys | merge into `settings.json` |
+
+Tern config dir: `%APPDATA%\Tern` (Windows), `~/Library/Application Support/Tern` (macOS), `~/.config/tern` or `$XDG_CONFIG_HOME/tern` (Linux).
+
+## Widget notes
+
+- `omp-stats` runs its `host.luau` on the session daemon and reads the focused pane's omp session JSONL (found via the pane's `omp … --resume <session>.jsonl` command line, else newest session matching the pane cwd under `~/.omp/agent/sessions` or `~/.omp/profiles/*/agent/sessions`). Stats are from completed assistant messages (tok/s, tokens, cost, cache hit, context).
+- `powerline/music` is Spotify (macOS only); on Windows/Linux it renders nothing and takes no space — remove it with **Edit widgets…** if you prefer.
+- `powerline/kube` is intentionally omitted (requires `kubectl`).
+- `powerline` Windows adaptation: `collect.py` patched for Windows date formatting and CPU sampling.
+- Place/reorder widgets via palette › **Edit widgets…**; the preset bar order is whatever `settings/settings.json` holds.
+
+## Credits / license
+
+- [illustriousdevelopment/tern-themes](https://github.com/illustriousdevelopment/tern-themes) — Slateline chrome, palette format, powerline widgets (MIT, see `LICENSE`).
+- [thedavej/night-owl-black](https://github.com/thedavej/night-owl-black) — Night Owl Black colors.
+- [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts) — JetBrainsMono Nerd Font.
+- `omp-stats` plugin — local addition.
+
+MIT licensed; see `LICENSE`.
