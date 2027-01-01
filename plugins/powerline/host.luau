@@ -1,8 +1,8 @@
--- Powerline widgets for Tern's widget bar: Spotify, Kubernetes context, CPU, date, clock, host.
+-- Powerline widgets for Tern's widget bar: the playing song, Kubernetes context, CPU, date, clock, host.
 --
 -- Everything runs on the host (the session daemon): collect.py samples off the UI thread, and
 -- each widget renders from the latest sample. Hover cards carry the details and the controls
--- (Spotify transport and volume, switching kube context); their clicks arrive as `widget_action` here.
+-- (music transport and volume, switching kube context); their clicks arrive as `widget_action` here.
 -- Place the widgets with palette › Edit widgets… (`powerline/music`, `powerline/kube`, …).
 
 local status = {} -- the latest sample of each collector mode, and its last failure
@@ -119,8 +119,8 @@ local function sampled_row()
 end
 
 tern.chrome.widget("music", {
-    name = "Spotify",
-    description = "Now playing, with play/pause, skip and volume in its card",
+    name = "Now playing",
+    description = "The song in Spotify (macOS, Windows) or YouTube Music (Windows), with play/pause and skip in its card",
     render = function()
         if stale("music") then
             return stale_view("music", "♪ stale")
@@ -130,27 +130,32 @@ tern.chrome.widget("music", {
             return {
                 text = "♪ unavailable",
                 tone = "error",
-                card = { { label = "Spotify", text = text(music.error), tone = "error" } },
+                card = { { label = "Now playing", text = text(music.error), tone = "error" } },
             }
         end
         if not music or (music.state ~= "playing" and music.state ~= "paused") then
-            return nil -- Spotify stopped or closed: the widget steps aside
+            return nil -- the music app stopped or closed: the widget steps aside
         end
         local playing = music.state == "playing"
+        -- On Windows an app says whether it can skip now.
+        local actions = { { id = "playpause", label = if playing then "⏸" else "▶" } }
+        if music.previous ~= false then
+            table.insert(actions, 1, { id = "previous", label = "⏮" })
+        end
+        if music.next ~= false then
+            table.insert(actions, { id = "next", label = "⏭" })
+        end
+        local artist = if music.artist and music.artist ~= "" then text(music.artist) .. " — " else ""
         local card = {
             { label = "Track", text = text(music.title) },
             { label = "Artist", text = text(music.artist) },
             { label = "Album", text = text(music.album or "—"), tone = "muted" },
             {
                 id = "transport",
-                label = "Spotify",
+                label = music.app or "Spotify",
                 text = if playing then "Playing" else "Paused",
                 tone = if playing then "ok" else "muted",
-                actions = {
-                    { id = "previous", label = "⏮" },
-                    { id = "playpause", label = if playing then "⏸" else "▶" },
-                    { id = "next", label = "⏭" },
-                },
+                actions = actions,
             },
         }
         if type(music.volume) == "number" then
@@ -162,7 +167,7 @@ tern.chrome.widget("music", {
             })
         end
         return {
-            text = (if playing then "♪ " else "Ⅱ ") .. text(music.artist) .. " — " .. text(music.title),
+            text = (if playing then "♪ " else "Ⅱ ") .. artist .. text(music.title),
             tone = if playing then "accent" else nil,
             card = card,
         }
@@ -304,7 +309,7 @@ tern.on("widget_action", function(ev)
         return true
     end
     if ev.widget == "music" and ev.row == "transport" then
-        run(collector("spotify", ev.act), function(value, failure)
+        run(collector("transport", ev.act), function(value, failure)
             publish("music", value, failure)
         end)
         return true

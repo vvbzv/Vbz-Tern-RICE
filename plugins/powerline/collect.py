@@ -1,8 +1,8 @@
 """Local status for the powerline widgets.
 
 Reading (`metrics`, `music`) never contacts a Kubernetes API or changes anything. Three explicit
-controls exist for the widgets' hover cards: `spotify playpause|next|previous`, `volume 0-100`
-(Spotify's own volume, not the system's) and `use-context NAME` (which edits the kubeconfig, as
+controls exist for the widgets' hover cards: `transport playpause|next|previous`, `volume 0-100`
+(macOS only: Spotify's own volume, not the system's) and `use-context NAME` (which edits the kubeconfig, as
 `kubectl config use-context` does).
 """
 
@@ -20,7 +20,10 @@ import time
 
 
 def command(argv, timeout=2):
-    result = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+    result = subprocess.run(
+        argv, capture_output=True, encoding="utf-8", errors="replace", timeout=timeout,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or f"Exit {result.returncode}")
     return result.stdout.strip()
@@ -127,7 +130,22 @@ def metrics(since=None):
     return result
 
 
+def windows_music(action=""):
+    """Spotify or YouTube Music, from Windows' own list of playing media."""
+    powershell = os.path.join(
+        os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe"
+    )
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "now_playing.ps1")
+    argv = [powershell, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script]
+    try:
+        return json.loads(command(argv + ([action] if action else []), timeout=5))
+    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
+        return {"state": "unavailable", "error": str(error)}
+
+
 def music():
+    if sys.platform == "win32":
+        return windows_music()
     if sys.platform != "darwin":
         return {"state": "unsupported"}
     script = '''
@@ -152,7 +170,9 @@ return "stopped"
 SPOTIFY = {"playpause": "playpause", "next": "next track", "previous": "previous track"}
 
 
-def spotify(action):
+def transport(action):
+    if sys.platform == "win32":
+        return windows_music(action)
     command(["/usr/bin/osascript", "-e", f'tell application "Spotify" to {SPOTIFY[action]}'])
     return music()
 
@@ -177,12 +197,12 @@ if __name__ == "__main__":
         out = metrics([int(n) for n in args[0].split(",")] if args and re.fullmatch(r"\d+(,\d+)*", args[0]) else None)
     elif mode == "music":
         out = music()
-    elif mode == "spotify" and len(args) == 1 and args[0] in SPOTIFY:
-        out = spotify(args[0])
+    elif mode == "transport" and len(args) == 1 and args[0] in SPOTIFY:
+        out = transport(args[0])
     elif mode == "volume" and len(args) == 1 and re.fullmatch(r"\d{1,3}", args[0]) and int(args[0]) <= 100:
         out = volume(int(args[0]))
     elif mode == "use-context" and len(args) == 1:
         out = use_context(args[0])
     else:
-        raise SystemExit("Expected metrics [TICKS], music, spotify playpause|next|previous, volume 0-100 or use-context NAME")
-    print(json.dumps(out, ensure_ascii=False))
+        raise SystemExit("Expected metrics [TICKS], music, transport playpause|next|previous, volume 0-100 or use-context NAME")
+    print(json.dumps(out))  # ASCII: a Windows pipe may not take other letters

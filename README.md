@@ -18,7 +18,7 @@ Based on [illustriousdevelopment/tern-themes](https://github.com/illustriousdeve
 | --- | --- |
 | `themes/slateline.json` | Tern + omp theme palette — Slateline recolored to **Night Owl Black** (`#000000` editor, `#131313` chrome, `#a599e9`/`#7e57c2` accents, `#d6deeb`/`#8badc1` ink, Night Owl syntax + ANSI). |
 | `plugins/slateline/` | Slateline chrome plugin (Tern plugin). Includes the Night Owl Black CSS variables, `Noto Sans Thai` chat and UI text, `JetBrainsMono NFM` code, muted thinking blocks, dimmed tool/work rows, boxed final answers, and squarish chrome. |
-| `plugins/powerline/` | Powerline widgets plugin (Spotify, CPU, date, clock, host) with **Windows fixes** in `collect.py`: `strftime("%-d")` replaced by `now.day`, and CPU sampling via `GetSystemTimes` (no `/proc` or macOS APIs). |
+| `plugins/powerline/` | Powerline widgets plugin (now playing, CPU, date, clock, host) with **Windows support** in `collect.py`: the song in Spotify or YouTube Music (`now_playing.ps1`), `strftime("%-d")` replaced by `now.day`, and CPU sampling via `GetSystemTimes` (no `/proc` or macOS APIs). |
 | `plugins/omp-stats/` | Custom widget plugin: reads the focused tab's omp chat file and offers 5 widget-bar stats — `omp-stats/stream` (tok/s + sparkline), `tokens`, `cost`, `cache` (ring/bar cache hit), `context`. |
 | `plugins/files-width/` | Keeps the Files panel the same width in every tab (Tern keeps one per tab): drag it in one tab and the others follow when you open them. |
 | `plugins/recent-tabs/` | Recent tabs plugin 1.2.0 (upstream `b24deda`): the tab you work in for 2 seconds moves to the top of its session, below pinned tabs. **Needs you** (added here): a tab whose agent waits for your answer turns orange and moves right below the pinned tabs, longest wait first, until you answer; the tab you are in turns orange but does not move. **Pin or unpin tab**: `Ctrl+Alt+P` (`⌥⌘T` on macOS) or the command palette. Patched here because upstream's shortcut becomes `Win+Alt+T` on Windows, which the Game Bar uses. To turn it off: `tern plugin remove recent-tabs`. |
@@ -133,7 +133,7 @@ Tern config dir: `%APPDATA%\Tern` (Windows), `~/Library/Application Support/Tern
 ## Widget notes
 
 - `omp-stats` runs its `host.luau` on the session daemon and reads the chat file Tern reports for the focused tab, so custom `--session-dir` folders work too. Stats are from completed replies (tok/s, tokens, cost, cache hit, context) and show `—` until the first one. Each tab's last stats are remembered, so switching back shows them at once.
-- `powerline/music` is Spotify (macOS only); on Windows/Linux it renders nothing and takes no space — remove it with **Edit widgets…** if you prefer.
+- `powerline/music` shows the playing song, with play/pause and skip when you hover. On Windows: the Spotify and YouTube Music apps, read from Windows' own list of playing media (no login; other apps and browser tabs are ignored). On macOS: the Spotify app, with its volume. On Linux it renders nothing and takes no space — remove it with **Edit widgets…** if you prefer.
 - `powerline/kube` is intentionally omitted (requires `kubectl`).
 - `powerline` Windows adaptation: `collect.py` patched for Windows date formatting and CPU sampling.
 - Place/reorder widgets via palette › **Edit widgets…**; the preset bar order is whatever `settings/settings.json` holds.
