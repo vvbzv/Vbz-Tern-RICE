@@ -20,12 +20,12 @@ Based on [illustriousdevelopment/tern-themes](https://github.com/illustriousdeve
 | `plugins/slateline/` | Slateline chrome plugin (Tern plugin). Includes the Night Owl Black CSS variables, `Noto Sans Thai` chat and UI text, `JetBrainsMono NFM` code, muted thinking blocks, dimmed tool/work rows, boxed final answers, and squarish chrome. |
 | `plugins/powerline/` | Powerline widgets plugin (Spotify, CPU, date, clock, host) with **Windows fixes** in `collect.py`: `strftime("%-d")` replaced by `now.day`, and CPU sampling via `GetSystemTimes` (no `/proc` or macOS APIs). |
 | `plugins/omp-stats/` | Custom widget plugin: reads the focused tab's omp chat file and offers 5 widget-bar stats — `omp-stats/stream` (tok/s + sparkline), `tokens`, `cost`, `cache` (ring/bar cache hit), `context`. |
-| `plugins/files-width/` | Keeps the Files panel the same width in every tab (Tern keeps one per tab): drag it in one tab and the others follow when you open them. Windows only; it does nothing elsewhere. |
+| `plugins/files-width/` | Keeps the Files panel the same width in every tab (Tern keeps one per tab): drag it in one tab and the others follow when you open them. |
 | `plugins/recent-tabs/` | Recent tabs plugin 1.2.0 (upstream `b24deda`): the tab you work in for 2 seconds moves to the top of its session, below pinned tabs. **Needs you** (added here): a tab whose agent waits for your answer turns orange and moves right below the pinned tabs, longest wait first, until you answer; the tab you are in turns orange but does not move. **Pin or unpin tab**: `Ctrl+Alt+P` (`⌥⌘T` on macOS) or the command palette. Patched here because upstream's shortcut becomes `Win+Alt+T` on Windows, which the Game Bar uses. To turn it off: `tern plugin remove recent-tabs`. |
-| `plugins/agent-deck/` | The other sidebar choice: [Agent Deck](https://github.com/matteoantoci/tern-agent-deck) 0.1.0 (`7c6c93b`, MIT) with Windows support added and the theme's fonts and colors. See [Choose your sidebar](#choose-your-sidebar). |
+| `plugins/agent-deck/` | The other sidebar choice: [Agent Deck](https://github.com/matteoantoci/tern-agent-deck) 0.1.0 (`7c6c93b`, MIT) with Windows and Linux support added and the theme's fonts and colors. See [Choose your sidebar](#choose-your-sidebar). |
 | `settings/settings.json` | My Tern `settings.json` snapshot: `theme_dark: slateline`, 12px JetBrainsMono NFM terminal, 11px UI, tabs along the top, widget bar order (Tern defaults + `omp-stats/*` + `powerline/*`). |
 | `fonts/NotoSansThai/` | Noto Sans Thai, the chat sentence font (SIL Open Font License, see `OFL.txt` there). |
-| `install.ps1` / `install.sh` | Copy the theme and plugins into Tern's config folder and merge the settings preset, keeping a backup. `install.ps1` also installs the fonts. |
+| `install.ps1` / `install.sh` | Copy the theme and plugins into Tern's config folder and merge the settings preset, keeping a backup. Both also install the fonts. |
 
 ### Visual / behavior mods applied
 
@@ -60,22 +60,22 @@ $env:VBZ_SIDEBAR = "agent-deck"; irm https://raw.githubusercontent.com/vvbzv/Vbz
 curl -fsSL https://raw.githubusercontent.com/vvbzv/Vbz-Tern-RICE/main/install.sh | VBZ_SIDEBAR=agent-deck bash
 ```
 
-Changes to Agent Deck here: on Windows its readers run `lib/windows.py` (Python 3) in place of macOS shell tools, paths with drive letters work, and the shortcut is `Ctrl+Alt+A` off macOS. On Windows the panel keeps a fixed width; upstream's is a share of the tab, so it changes with the Files panel. With tabs along the top, a robot button before the Files button shows or hides the panel; with side tabs the button is in the widget bar. The AI summaries of long replies are removed, so it sends no chat text to a model. Recent lists only chats in `~/.omp/agent/sessions`, not ones started with `--session-dir`.
+Changes to Agent Deck here: its readers are one Python 3 script, `lib/readers.py`, in place of macOS shell tools, so they run on Windows and Linux too; paths with drive letters work, and the shortcut is `Ctrl+Alt+A` off macOS. The panel keeps a fixed width; upstream's is a share of the tab, so it changes with the Files panel. With tabs along the top, a robot button before the Files button shows or hides the panel; with side tabs the button is in the widget bar. The AI summaries of long replies are removed, so it sends no chat text to a model. Recent lists only chats in `~/.omp/agent/sessions`, not ones started with `--session-dir`.
 
 ## Requirements on a new machine
 
 1. **Tern 1.0.8+** (`tern` on PATH).
 2. **Python 3.8+** on PATH as `python3` (the `powerline` plugin runs `collect.py`; `install.sh` also uses `python3` to merge settings). On Windows, make sure `python3` resolves to a real interpreter (not the Microsoft Store alias).
-3. **JetBrainsMono Nerd Font** (the Windows installer installs it; by hand on macOS/Linux) — family `JetBrainsMono NFM` / `JetBrainsMono Nerd Font`.
+3. **JetBrainsMono Nerd Font** (the installers install it) — family `JetBrainsMono NFM` / `JetBrainsMono Nerd Font`.
    Get it from [Nerd Fonts releases](https://github.com/ryanoasis/nerd-fonts/releases) (`JetBrainsMono.zip`), then install the TTF files. Without it, `slateline.css` falls back to Berkeley Mono or system monospace.
-4. **Noto Sans Thai** in Regular, Medium, SemiBold and Bold (the Windows installer installs it; on macOS/Linux install the files in `fonts/NotoSansThai/`). Without it, chat sentences use Segoe UI or the system sans-serif.
+4. **Noto Sans Thai** in Regular, Medium, SemiBold and Bold (the installers install it). Without it, chat sentences use Segoe UI or the system sans-serif.
 5. `omp` (optional, for the `omp-stats` widgets): the plugin reads the chat file of the omp running in the focused tab, wherever it is saved. In tabs without omp the omp-stats widgets stay hidden.
 
 ## Install
 
 ### One command (everything)
 
-Installs the theme, plugins and settings, and on Windows the fonts too. It asks which [sidebar](#choose-your-sidebar) you want. Run it again to update.
+Installs the theme, plugins, settings and fonts. Used daily on Windows; the macOS and Linux parts have not been run on a real machine yet. It asks which [sidebar](#choose-your-sidebar) you want. Run it again to update.
 
 Windows (PowerShell):
 
@@ -89,7 +89,7 @@ macOS / Linux:
 curl -fsSL https://raw.githubusercontent.com/vvbzv/Vbz-Tern-RICE/main/install.sh | bash
 ```
 
-Then restart Tern. The preset replaces matching keys in your `settings.json` and keeps the others; the previous file is saved beside it as `settings.json.<date>.bak`. On Windows, missing fonts are installed for the current user only, without administrator rights: Noto Sans Thai from this repo and JetBrainsMono Nerd Font v3.5.1 from the official release (about 7 MB, checksum verified). On macOS/Linux install them yourself (see above). To install into another Tern config dir, set the `TERN_CONFIG_DIR` environment variable first.
+Then restart Tern. The preset replaces matching keys in your `settings.json` and keeps the others; the previous file is saved beside it as `settings.json.<date>.bak`. Missing fonts are installed for the current user only, without administrator rights: Noto Sans Thai from this repo and JetBrainsMono Nerd Font v3.5.1 from the official release (about 7 MB, checksum verified). To install into another Tern config dir, set the `TERN_CONFIG_DIR` environment variable first.
 
 ### Plugins only
 

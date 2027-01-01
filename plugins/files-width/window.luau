@@ -4,13 +4,9 @@
 -- front tab's with `tern ctl`. The shared width is Tern's own `file_tree.width` setting, which new
 -- tabs start with. No event tells of a drag, so the front tab is also read every POLL_MS.
 --
--- Windows only: `tern ctl` needs the session daemon's address, which Tern blanks for a plugin's
--- processes (so that they don't reach another window; TERN_WINDOW_KEY names this one). On Windows
--- the address is a named pipe that can be looked up.
-
-if tern.runtime.os ~= "windows" then
-	return
-end
+-- `tern ctl` needs the session daemon's address, which Tern blanks for a plugin's processes (so that
+-- they don't reach another window; TERN_WINDOW_KEY names this one), so it is looked up: a named pipe
+-- on Windows, `daemon.sock` in the runtime or settings folder elsewhere.
 
 local POLL_MS = 3000
 local SHARED = "file_tree.width"
@@ -19,13 +15,53 @@ local PIPES = "\\\\.\\pipe\\"
 local seen = {} -- tab id → the width this plugin last saw or set there; another one is the user's drag
 local busy = false
 local again = false -- a tab switch came while a read ran
-local pipe: string? = nil -- the daemon this window belongs to
-local tried = {} -- pipes that turned out to belong to another daemon
+local address: string? = nil -- of the daemon this window belongs to
+local tried = {} -- addresses that turned out to belong to another daemon
+
+local windows = tern.runtime.os == "windows"
+local home = tern.getenv(if windows then "USERPROFILE" else "HOME") or ""
+
+-- An app started from the desktop may not have `tern` on its PATH.
+local function program(): string
+	for _, path in { "/Applications/Tern.app/Contents/MacOS/tern", home .. "/.local/bin/tern" } do
+		if not windows and tern.fs.exists(path) then
+			return path
+		end
+	end
+	return "tern"
+end
+local TERN = program()
+
+local function addresses(): { string }
+	local found = {}
+	if windows then
+		for _, name in tern.fs.list(PIPES) do
+			if string.find(name, "^tern%-") then
+				table.insert(found, PIPES .. name)
+			end
+		end
+		return found
+	end
+	local function add(folder: string?, rest: string)
+		if folder and folder ~= "" and tern.fs.exists(folder .. rest) then
+			table.insert(found, folder .. rest)
+		end
+	end
+	add(tern.getenv("TERN_DAEMON_SOCKET"), "")
+	add(tern.getenv("TERN_CONFIG_DIR"), "/daemon.sock")
+	local runtime = tern.getenv("XDG_RUNTIME_DIR")
+	add(runtime, "/tern/daemon.sock")
+	add(runtime, "/Tern/daemon.sock")
+	add(home, "/Library/Application Support/Tern/daemon.sock")
+	add(tern.getenv("XDG_CONFIG_HOME") or home .. "/.config", "/tern/daemon.sock")
+	add(tern.getenv("XDG_STATE_HOME") or home .. "/.local/state", "/tern/daemon.sock")
+	return found
+end
 
 -- An elevated Tern and a normal one each have a daemon; `sync` checks that the answer is ours.
-local function find_pipe(): string?
-	for _, name in tern.fs.list(PIPES) do
-		if string.find(name, "^tern%-") and not tried[name] then
+local function find_address(): string?
+	for _, name in addresses() do
+		if not tried[name] then
 			return name
 		end
 	end
@@ -34,13 +70,13 @@ local function find_pipe(): string?
 end
 
 local function ctl(args: { string }, done)
-	local argv = { "tern", "ctl" }
+	local argv = { TERN, "ctl" }
 	table.move(args, 1, #args, #argv + 1, argv)
 	tern.process.run(argv, {
 		timeout_ms = 5000,
 		-- Not the default, this plugin's folder: Windows locks a running process's folder.
-		cwd = tern.getenv("USERPROFILE"),
-		env = { TERN_PANE_SOCKET = PIPES .. pipe },
+		cwd = home,
+		env = { TERN_PANE_SOCKET = address },
 	}, done)
 end
 
@@ -88,8 +124,8 @@ local function sync(cx)
 		return
 	end
 	local tab = front(cx)
-	pipe = pipe or find_pipe()
-	if not tab or not pipe then
+	address = address or find_address()
+	if not tab or not address then
 		return
 	end
 	busy = true
@@ -101,8 +137,8 @@ local function sync(cx)
 		if front(later) == tab then
 			local state = ours(result, later)
 			if not state then
-				tried[pipe] = true
-				pipe = nil
+				tried[address] = true
+				address = nil
 			elseif state.files and state.files.shown then
 				settle(later, tab, state.files.width)
 			end

@@ -2,7 +2,7 @@
   "theme_dark": "slateline",
   "font_size": 12,
   "ui_font_size": 11,
-  "font_family": "JetBrainsMono NFM",
+  "font_family": "JetBrainsMono NFM, JetBrainsMono Nerd Font Mono",
   "font_weight": 600,
   "ui_font": "JetBrainsMono Nerd Font",
   "tabs": "Horizontal",

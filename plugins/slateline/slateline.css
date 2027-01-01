@@ -25,10 +25,10 @@ html.tn-themed.tn-themed[data-theme='dark'] {
     --sl-blue-ink: #82aaff;
     --sl-steel: #5f7e97;
     --sl-corner: 9px;
-    --sl-face: 'JetBrainsMono NFM', 'Berkeley Mono', 'Berkeley Mono Variable', 'Ioskeley Mono Term', ui-monospace, 'SF Mono', Menlo, monospace;
+    --sl-face: 'JetBrainsMono NFM', 'JetBrainsMono Nerd Font Mono', 'Berkeley Mono', 'Berkeley Mono Variable', 'Ioskeley Mono Term', ui-monospace, 'SF Mono', Menlo, monospace;
     /* Everything outside the panes. The Nerd Font comes second for icons in tab titles.
        Set it to var(--sl-face) for JetBrains Mono everywhere. */
-    --sl-ui-face: 'Noto Sans Thai', 'JetBrainsMono NFM', 'Segoe UI', sans-serif;
+    --sl-ui-face: 'Noto Sans Thai', 'JetBrainsMono NFM', 'JetBrainsMono Nerd Font Mono', 'Segoe UI', sans-serif;
 
     --tv-bg: var(--sl-base) !important;
     --tv-cur: #80a4c2 !important;
@@ -220,15 +220,18 @@ html.tn-themed[data-theme='dark'] #tabbar .tb-view {
     display: none;
 }
 /* Agent Deck's button: Tern lets plugins put one in the widget bar only, so it is moved up here,
-   before the top bar's own icons. Where the window draws its own caption buttons (.csd: Windows,
-   Linux) those icons end a fixed distance from the right edge. */
-html.tn-themed[data-theme='dark'].csd.tabs-h:has(#widgetbar [data-widget='agent-deck/toggle']) #tabbar .tb-tools {
+   before the top bar's own icons. Those end a fixed distance from the right edge: further in where
+   the window draws its own caption buttons there (.csd: Windows, Linux). */
+html.tn-themed[data-theme='dark'].tabs-h:has(#widgetbar [data-widget='agent-deck/toggle']) #tabbar .tb-tools {
     margin-left: 34px;
 }
 html.tn-themed[data-theme='dark'].csd.tabs-h #widgetbar .wg[data-widget='agent-deck/toggle'] {
+    right: 370px;
+}
+html.tn-themed[data-theme='dark'].tabs-h #widgetbar .wg[data-widget='agent-deck/toggle'] {
     position: fixed;
     top: 6px;
-    right: 370px;
+    right: 250px;
     z-index: 50;
     width: 28px;
     height: 28px;
@@ -238,14 +241,14 @@ html.tn-themed[data-theme='dark'].csd.tabs-h #widgetbar .wg[data-widget='agent-d
     color: var(--t2) !important;
     -webkit-app-region: no-drag;
 }
-html.tn-themed[data-theme='dark'].csd.tabs-h #widgetbar .wg[data-widget='agent-deck/toggle']:hover {
+html.tn-themed[data-theme='dark'].tabs-h #widgetbar .wg[data-widget='agent-deck/toggle']:hover {
     background: var(--l1);
 }
-html.tn-themed[data-theme='dark'].csd.tabs-h #widgetbar .wg[data-widget='agent-deck/toggle'][data-tone='accent'] {
+html.tn-themed[data-theme='dark'].tabs-h #widgetbar .wg[data-widget='agent-deck/toggle'][data-tone='accent'] {
     color: var(--accent-ink) !important;
     background: var(--accent-tint);
 }
-html.tn-themed[data-theme='dark'].csd.tabs-h #widgetbar .wg[data-widget='agent-deck/toggle'] :is(.wg-ico, .ico) {
+html.tn-themed[data-theme='dark'].tabs-h #widgetbar .wg[data-widget='agent-deck/toggle'] :is(.wg-ico, .ico) {
     width: 15px;
     height: 15px;
     color: inherit !important;

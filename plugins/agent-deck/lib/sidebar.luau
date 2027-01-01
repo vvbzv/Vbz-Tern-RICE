@@ -468,15 +468,14 @@ local holding = false
 
 --- Keeps the sidebar as many cells wide as the user left it. Tern lays tabs out by shares, so the same share is
 --- another size once the Files panel beside the tab is wider or hidden: this reads the real size of the copy in the
---- front tab and corrects the shared width. After a drag it keeps the new size instead. Windows only.
+--- front tab and corrects the shared width. After a drag it keeps the new size instead.
 function sidebar.holdCells(_cx: WindowCx?)
-	local command = platform.widths()
-	if not command or holding or hidden() then
+	if holding or hidden() then
 		return
 	end
 	holding = true
 	local ok, err = pcall(function()
-		tern.process.run(command, platform.options(5000), function(result: ProcessResult, cx: WindowCx?)
+		tern.process.run(platform.reader("widths", {}), platform.options(5000), function(result: ProcessResult, cx: WindowCx?)
 			holding = false
 			if not cx or result.status ~= 0 or result.timed_out then
 				return
@@ -725,7 +724,7 @@ end
 function sidebar.copySession(cx: WindowCx, act: sessionCopy.Act, file: string)
 	local ok, err = pcall(function()
 		tern.process.run(
-			platform.head(file),
+			platform.reader("head", { file }),
 			platform.options(5000),
 			function(result: ProcessResult, later: WindowCx?)
 				if not later then

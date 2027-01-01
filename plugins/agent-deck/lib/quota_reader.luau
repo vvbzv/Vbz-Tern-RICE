@@ -1,6 +1,6 @@
 --!strict
 -- The quota reader: reads the current subscription quotas from omp's `agent.db`. One `tern.process.run` call runs
--- `sqlite3` off the UI thread, with the database opened read-only (omp writes it in WAL mode); its callback parses
+-- `readers.py` off the UI thread, with the database opened read-only (omp writes it in WAL mode); its callback parses
 -- the output (`lib/quotas.luau`) and keeps the result. The sidebar reads the quotas with each session scan.
 
 local platform = require("./platform")
@@ -42,10 +42,10 @@ local running = false
 -- A read asked for while one ran: it runs when that one ends.
 local again = false
 
---- The command that reads the quotas of `home`'s omp: `sqlite3` opens `~/.omp/agent/agent.db` read-only, and the
---- query selects no secret column.
+--- The command that reads the quotas of `home`'s omp: it opens `~/.omp/agent/agent.db` read-only, and the query
+--- selects no secret column.
 function reader.command(home: string): { string }
-	return platform.sqlite(home .. "/.omp/agent/agent.db", SQL)
+	return platform.reader("sql", { home .. "/.omp/agent/agent.db", SQL })
 end
 
 --- The quotas a query `result` holds: the rows `quotas.parse` reads, or nil when the query failed, timed out or
@@ -75,7 +75,7 @@ local function same(a: { viewModel.Quota }?, b: { viewModel.Quota }?): boolean
 	return true
 end
 
---- The quotas of the last read; nil before the first read ends, or when it failed (no `agent.db`, no `sqlite3`, or
+--- The quotas of the last read; nil before the first read ends, or when it failed (no `agent.db`, no Python, or
 --- output of an unknown shape).
 function reader.quotas(): { viewModel.Quota }?
 	return found

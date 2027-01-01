@@ -1,7 +1,7 @@
 --!strict
 -- The cost reader: what each live omp session cost, its subagents included. All reads run off the UI thread with
 -- `tern.process.run`; their callbacks parse the output (`lib/costs.luau`) and keep the result.
--- - The credential types come from a read-only query of omp's `agent.db` (`sqlite3 -readonly`, no secret column),
+-- - The credential types come from a read-only query of omp's `agent.db` (no secret column),
 --   once per session scan.
 -- - The session files come from the session reader's pass that reads the models: the live agents' files and every
 --   file in their session folders (one per subagent, at any depth). The reader keeps a byte offset and the running
@@ -19,37 +19,9 @@ local SQL = "SELECT id, provider, credential_type FROM auth_credentials;"
 -- A credential query that takes longer is killed, and no cost shows.
 local CREDENTIALS_TIMEOUT = 5 * 1000
 
--- `$@` the live agents' session files. For each, its size and path, then those of every `.jsonl` file in its
--- session folder (a missing folder prints nothing).
-local LIST = [[
-for main; do
-	/usr/bin/find "$main" "${main%.jsonl}" -name '*.jsonl' -type f -exec /usr/bin/stat -f '%z%t%N' {} + 2>/dev/null
-done
-]]
 -- A listing that takes longer is killed, and the last costs stay.
 local LIST_TIMEOUT = 5 * 1000
 
--- `$@` triples of a start byte, a size and a path. For each file, the bytes from the start to the size go through
--- `awk` (bytes, not characters: `LC_ALL=C`), which prints the cost and the credential id of each assistant message
--- and, at the end, where its last line ends and starts (`lib/costs.luau` reads the records). A JSON string escapes
--- its quotes, so text that quotes the keys does not match.
-local READ = [[
-COST='{ start = n; n += length($0) + 1 }
-substr($0, 1, 17) == "{\"type\":\"message\"" && index($0, "\"role\":\"assistant\"") && match($0, /"usage":\{[^{}]*"cost":\{[^{}]*"total":[-0-9.eE+]+/) {
-	usd = substr($0, RSTART, RLENGTH)
-	sub(/.*"total":/, "", usd)
-	rest = substr($0, RSTART + RLENGTH)
-	if (match(rest, /"credentialId":[0-9]+/)) print "C\t" from + n "\t" substr(rest, RSTART + 15, RLENGTH - 15) "\t" usd
-}
-END { print "E\t" from + n "\t" from + start }'
-while [ $# -ge 3 ]; do
-	from=$1 size=$2 file=$3
-	shift 3
-	printf 'F\t%s\t%s\t%s\n' "$from" "$size" "$file"
-	/usr/bin/tail -c "+$((from + 1))" -- "$file" 2>/dev/null | /usr/bin/head -c "$((size - from))" |
-		LC_ALL=C /usr/bin/awk -v from="$from" "$COST"
-done
-]]
 -- A read that takes longer is killed; the files it read whole still count, and the next read goes on from there.
 local READ_TIMEOUT = 15 * 1000
 
@@ -102,10 +74,10 @@ function reader.costs(): { [string]: viewModel.Cost }
 	return found
 end
 
---- The command that reads the credential types of `home`'s omp: `sqlite3` opens `~/.omp/agent/agent.db` read-only,
---- and the query selects no secret column.
+--- The command that reads the credential types of `home`'s omp: it opens `~/.omp/agent/agent.db` read-only, and the
+--- query selects no secret column.
 function reader.command(home: string): { string }
-	return platform.sqlite(home .. "/.omp/agent/agent.db", SQL)
+	return platform.reader("sql", { home .. "/.omp/agent/agent.db", SQL })
 end
 
 --- The credential types a query `result` holds, or nil when the query failed, timed out or printed something else.
@@ -157,7 +129,7 @@ local function readNew(sizes: { [string]: number }, changed: (cx: WindowCx) -> (
 		finish(nil, changed)
 		return
 	end
-	tern.process.run(platform.shell("costs", READ, args), platform.options(READ_TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
+	tern.process.run(platform.reader("costs", args), platform.options(READ_TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
 		-- A read cut by the timeout still holds the files it read whole.
 		costs.apply(files, costs.chunks(result.stdout))
 		finish(cx, changed)
@@ -188,7 +160,7 @@ function reader.read(reported: { [number]: string }, changed: (cx: WindowCx) -> 
 	end
 	running = true
 	local ok, err = pcall(function()
-		tern.process.run(platform.shell("sizes", LIST, list), platform.options(LIST_TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
+		tern.process.run(platform.reader("sizes", list), platform.options(LIST_TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
 			if result.timed_out then
 				finish(cx, changed)
 				return

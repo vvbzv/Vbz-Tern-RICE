@@ -1,7 +1,7 @@
-"""Windows stand-in for the shell commands Agent Deck runs on macOS (see platform.luau).
+"""Agent Deck's readers of omp and Tern data: readers.py VERB [ARGS...] prints tab-separated records.
 
-windows.py VERB [ARGS...] prints what the shell script of the same name prints, so the Luau parsers
-read both alike. Paths are printed with forward slashes, which Windows and the parsers both take.
+The Luau side runs it off the UI thread and parses the output (sessions.luau, costs.luau,
+quotas.luau). Paths are printed with forward slashes, which Windows and the parsers both take.
 """
 
 import json
@@ -27,6 +27,18 @@ def emit(*fields):
     sys.stdout.buffer.write(b"\t".join(parts) + b"\n")
 
 
+def tern_command():
+    """The `tern` program; an app started from the desktop may not have it on its PATH."""
+    places = [
+        Path(os.environ.get("LOCALAPPDATA", ""), "Programs", "Tern", "tern.com"),
+        Path("/Applications/Tern.app/Contents/MacOS/tern"),
+        Path.home() / "Applications/Tern.app/Contents/MacOS/tern",
+        Path.home() / ".local/bin/tern",
+    ]
+    found = next((str(place) for place in places if place.is_file()), "tern")
+    return os.environ.get("TERN_EXE") or shutil.which("tern") or found
+
+
 def session_header(line):
     """The session header with a forward-slash cwd; any other line as it is, cut at omp's read size."""
     if line.startswith(b'{"type":"session"'):
@@ -40,10 +52,12 @@ def session_header(line):
 
 
 def scan(folder, keep):
-    """The newest `keep` session files of each project folder: last write and first two lines."""
+    """The newest `keep` session files of each project folder: last write, first two lines, and
+    whether a running omp holds the file open (not known on Windows, or without lsof)."""
     root = Path(folder)
     if not root.is_dir():
         return
+    newest = []
     for project in sorted(path for path in root.iterdir() if path.is_dir()):
         for file in sorted(project.glob("*.jsonl"))[-int(keep):]:
             name = f"./{project.name}/{file.name}"
@@ -56,13 +70,18 @@ def scan(folder, keep):
             emit("F", name)
             for line in lines:
                 emit("L", session_header(line))
+            newest.append(str(file))
+    lsof = shutil.which("lsof") or shutil.which("lsof", path="/usr/sbin:/usr/bin")
+    if newest and lsof:
+        held = subprocess.run([lsof, "-nP", "-Fn", "--", *newest], capture_output=True)
+        for line in set(held.stdout.splitlines()):
+            if line.startswith(b"n"):
+                emit("O", line[1:])
 
 
 def inspect():
     """`tern inspect --json`, cut down to each pane's omp session file."""
-    installed = Path(os.environ.get("LOCALAPPDATA", ""), "Programs", "Tern", "tern.com")
-    tern = os.environ.get("TERN_EXE") or shutil.which("tern") or str(installed)
-    result = subprocess.run([tern, "inspect", "--json"], capture_output=True, check=True)
+    result = subprocess.run([tern_command(), "inspect", "--json"], capture_output=True, check=True)
     panes = [
         {"pane": entry["pane"], "omp_session_file": slashes(entry["omp_session_file"])}
         for entry in json.loads(result.stdout).get("panes", [])
@@ -71,20 +90,41 @@ def inspect():
     print(json.dumps({"panes": panes}))
 
 
+def daemon_addresses():
+    """Where a Tern session daemon listens: a named pipe on Windows, else `daemon.sock` in the
+    runtime or settings folder. An elevated Tern on Windows has a daemon of its own."""
+    if os.name == "nt":
+        pipes = "\\\\.\\pipe\\"
+        return [pipes + name for name in os.listdir(pipes) if name.startswith("tern-")]
+    home, env = Path.home(), os.environ
+    places = []
+    if env.get("TERN_DAEMON_SOCKET"):
+        places.append(Path(env["TERN_DAEMON_SOCKET"]))
+    if env.get("TERN_CONFIG_DIR"):
+        places.append(Path(env["TERN_CONFIG_DIR"], "daemon.sock"))
+    if env.get("XDG_RUNTIME_DIR"):
+        places += [Path(env["XDG_RUNTIME_DIR"], name, "daemon.sock") for name in ("tern", "Tern")]
+    places += [
+        home / "Library/Application Support/Tern/daemon.sock",
+        Path(env.get("XDG_CONFIG_HOME") or home / ".config", "tern/daemon.sock"),
+        Path(env.get("XDG_STATE_HOME") or home / ".local/state", "tern/daemon.sock"),
+    ]
+    return [str(place) for place in places if place.exists()]
+
+
 def widths():
     """`<pane id> TAB <columns>` for each pane on screen, from the window itself.
 
     `tern inspect` keeps the old size of a pane for a while after it opens or its neighbour moves.
-    `tern ctl` needs the session daemon's pipe, which Tern blanks for a plugin's processes;
-    TERN_WINDOW_KEY still names the plugin's window. An elevated Tern has a daemon of its own.
+    `tern ctl` needs the session daemon's address, which Tern blanks for a plugin's processes;
+    TERN_WINDOW_KEY still names the plugin's window.
     """
-    for pipe in os.listdir("\\\\.\\pipe\\"):
-        if pipe.startswith("tern-"):
-            env = {**os.environ, "TERN_PANE_SOCKET": "\\\\.\\pipe\\" + pipe}
-            result = subprocess.run(["tern", "ctl", "state"], capture_output=True, env=env)
-            if result.returncode == 0:
-                for pane in json.loads(result.stdout)["panes"]:
-                    emit(pane["id"], pane["cols"])
+    for address in daemon_addresses():
+        env = {**os.environ, "TERN_PANE_SOCKET": address}
+        result = subprocess.run([tern_command(), "ctl", "state"], capture_output=True, env=env)
+        if result.returncode == 0:
+            for pane in json.loads(result.stdout)["panes"]:
+                emit(pane["id"], pane["cols"])
 
 
 def models(*files):

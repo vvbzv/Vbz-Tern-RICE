@@ -9,6 +9,55 @@ temp=""
 cleanup() { if [[ -n "$temp" ]]; then rm -rf "$temp"; fi; }
 trap cleanup EXIT
 
+# Copies the fonts that are missing into the user's font folder; the setup works without them.
+install_fonts() {
+    local here="$1" fonts work archive sum
+    if [[ "$(uname)" == Darwin ]]; then
+        fonts="$HOME/Library/Fonts"
+    else
+        fonts="${XDG_DATA_HOME:-$HOME/.local/share}/fonts"
+    fi
+    mkdir -p "$fonts" || return 1
+    cp "$here"/fonts/NotoSansThai/*.ttf "$fonts/" || return 1
+
+    if [[ ! -f "$fonts/JetBrainsMonoNerdFontMono-Regular.ttf" || ! -f "$fonts/JetBrainsMonoNerdFont-Regular.ttf" ]]; then
+        echo "Downloading JetBrainsMono Nerd Font..."
+        work="$(mktemp -d)" || return 1
+        archive="$work/JetBrainsMono.tar.xz"
+        curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/JetBrainsMono.tar.xz" -o "$archive" \
+            || { rm -rf "$work"; return 1; }
+        sum="$(python3 -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$archive")"
+        if [[ "$sum" != 04d5e8f903693f9dd13e16f867e994834e681eb3c72c0d337a770dcda09010cf ]]; then
+            echo "JetBrainsMono.tar.xz does not match its checksum" >&2
+            rm -rf "$work"
+            return 1
+        fi
+        # Python unpacks it: a small Linux install may have a tar without xz.
+        python3 - "$archive" "$fonts" <<'PY' || { rm -rf "$work"; return 1; }
+import os, sys, tarfile
+
+archive, fonts = sys.argv[1:]
+wanted = {
+    f"JetBrainsMono{family}-{style}.ttf"
+    for family in ("NerdFontMono", "NerdFont")
+    for style in ("Regular", "Italic", "SemiBold", "SemiBoldItalic", "Bold", "BoldItalic")
+}
+with tarfile.open(archive) as tar:
+    for member in tar:
+        name = os.path.basename(member.name)
+        if member.isfile() and name in wanted:
+            with open(os.path.join(fonts, name), "wb") as out:
+                out.write(tar.extractfile(member).read())
+            wanted.remove(name)
+if wanted:
+    sys.exit("missing from the download: " + ", ".join(sorted(wanted)))
+PY
+        rm -rf "$work"
+    fi
+    if command -v fc-cache >/dev/null; then fc-cache -f "$fonts" || true; fi
+    echo "Fonts installed in $fonts"
+}
+
 # A function, so bash has read the whole script before running it when piped from curl.
 main() {
     local here="" config plugin sidebar other answer
@@ -103,9 +152,13 @@ PY
         tern plugin reload </dev/null || true
     fi
 
+    if ! install_fonts "$here"; then
+        echo "The fonts could not be installed. Install them by hand: JetBrainsMono Nerd Font, and" >&2
+        echo "Noto Sans Thai (fonts/NotoSansThai in the repo)." >&2
+    fi
+
     echo "Vbz Tern RICE installed into $config (sidebar: $sidebar)"
     echo "Restart Tern to apply everything."
-    echo "Fonts to install by hand: JetBrainsMono Nerd Font, and Noto Sans Thai (fonts/NotoSansThai in the repo)."
 }
 
 main "$@"

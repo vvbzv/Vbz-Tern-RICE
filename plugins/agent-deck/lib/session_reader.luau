@@ -21,32 +21,6 @@ local EVERY = 60 * 1000
 -- A scan that takes longer is killed, and the last result stays.
 local TIMEOUT = 15 * 1000
 
--- `$1` the sessions folder, `$2` the files to read per folder. For each folder, the newest `$2` top-level `.jsonl`
--- files (subagent sessions sit one folder deeper and stay out); for them, in batches: each file's last write, its
--- first two lines cut at 4096 bytes (omp's own read size), and the files a process holds open. Paths start with
--- `./`, because a folder name can start with `-`.
-local SCRIPT = [[
-dir=$1 keep=$2
-cd "$dir" 2>/dev/null || exit 0
-HEADS='FNR == 1 { print "F\t" FILENAME } FNR <= 2 { print "L\t" substr($0, 1, 4096) } FNR == 2 { nextfile }'
-OPEN='/^n/ { print "O\t" substr($0, 2) }'
-export HEADS OPEN
-for d in ./*/; do
-	set -- "$d"*.jsonl
-	[ -e "$1" ] || continue
-	while [ $# -gt "$keep" ]; do shift; done
-	printf '%s\0' "$@"
-done | /usr/bin/xargs -0 /bin/sh -c '/usr/bin/stat -f "M%t%m%t%N" "$@"; /usr/bin/awk "$HEADS" "$@"; /usr/sbin/lsof -nP -Fn -- "$@" 2>/dev/null | /usr/bin/awk "$OPEN"' sh
-]]
-
--- `tern inspect --json`, run with the Tern app that runs the plugin (its path from `TERN_EXE`, else the parent
--- process, the app itself), else with the default install.
-local INSPECT = [[
-exe=${TERN_EXE:-}
-[ -x "$exe" ] || exe=$(/bin/ps -o comm= -p "$PPID" 2>/dev/null)
-case $exe in */tern) ;; *) exe=/Applications/Tern.app/Contents/MacOS/tern ;; esac
-exec "$exe" inspect --json
-]]
 -- A `tern inspect` that takes longer is killed, and the last answer stays.
 local INSPECT_TIMEOUT = 5 * 1000
 
@@ -129,7 +103,7 @@ function reader.scan(home: string?, force: boolean, places: Places, changed: (cx
 	running, startedAt = true, now
 	local dir = home .. "/.omp/agent/sessions"
 	local ok, err = pcall(function()
-		tern.process.run(platform.shell("scan", SCRIPT, { dir, tostring(PER_FOLDER) }), platform.options(TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
+		tern.process.run(platform.reader("scan", { dir, tostring(PER_FOLDER) }), platform.options(TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
 			running = false
 			if not result.timed_out then
 				local list: { viewModel.Session } = {}
@@ -213,18 +187,8 @@ end
 -- The subagent session files whose models are read with the reported ones (`reader.watch`).
 local watched: { [string]: boolean } = {}
 
--- `$@` the session files. For each file, in file order: `<path>\tC\t<entry>` for each `model_change` entry, and
--- `<path>\tA\t<provider>/<model>` for each assistant message (the model that served the turn). A JSON string value
--- escapes its quotes, so text that quotes either does not match.
-local MODELS = [[
-t=$(printf '\t')
-/usr/bin/grep -H -E '^\{"type":"(model_change|message)",' -- "$@" | /usr/bin/sed -n -E \
-	-e "s/^(.*\.jsonl):(\{\"type\":\"model_change\".*)\$/\1${t}C${t}\2/p" \
-	-e "s/^(.*\.jsonl):\{\"type\":\"message\".*\"message\":\{\"role\":\"assistant\".*\"provider\":\"([^\"]*)\",\"model\":\"([^\"]*)\".*\$/\1${t}A${t}\2\/\3/p"
-]]
-
--- Reads the model of each reported session file and each watched one, off the UI thread, with one `grep` and `sed`
--- over every file. `changed` runs, with a fresh `cx`, when the answer differs from the last one.
+-- Reads the model of each reported session file and each watched one, off the UI thread. `changed` runs, with a
+-- fresh `cx`, when the answer differs from the last one.
 local function readModels(files: { [number]: string }, changed: (cx: WindowCx) -> ())
 	local args: { string } = {}
 	local seen: { [string]: boolean } = {}
@@ -247,8 +211,7 @@ local function readModels(files: { [number]: string }, changed: (cx: WindowCx) -
 		return
 	end
 	local ok, err = pcall(function()
-		tern.process.run(platform.shell("models", MODELS, args), platform.options(MODEL_TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
-			-- grep exits 1 when no file has a match and 2 when a file is gone: the output still holds the others.
+		tern.process.run(platform.reader("models", args), platform.options(MODEL_TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
 			if this ~= modelRead or result.timed_out then
 				return
 			end
@@ -292,7 +255,7 @@ function reader.readReported(changed: (cx: WindowCx) -> ())
 	end
 	inspecting = true
 	local ok, err = pcall(function()
-		tern.process.run(platform.shell("inspect", INSPECT, {}), platform.options(INSPECT_TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
+		tern.process.run(platform.reader("inspect", {}), platform.options(INSPECT_TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
 			inspecting = false
 			if result.status == 0 and not result.timed_out then
 				local decoded, data = pcall(tern.json.decode, result.stdout)
