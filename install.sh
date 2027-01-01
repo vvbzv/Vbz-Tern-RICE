@@ -88,7 +88,7 @@ PY
     mkdir -p "$config/themes"
     cp "$here/themes/slateline.json" "$config/themes/slateline.json"
     rm -rf "$config/plugins/$other"
-    for plugin in slateline powerline omp-stats "$sidebar"; do
+    for plugin in slateline powerline omp-stats files-width "$sidebar"; do
         mkdir -p "$config/plugins/$plugin"
         cp -R "$here/plugins/$plugin/." "$config/plugins/$plugin/"
     done

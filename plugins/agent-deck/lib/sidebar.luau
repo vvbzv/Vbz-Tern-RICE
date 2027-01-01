@@ -28,6 +28,8 @@ local ABOUT = "Lists the coding agents of every Tern session. A click on a row f
 -- `tern.kv` keys, shared by every window and kept across restarts: whether the user hid the sidebar, the shared
 -- width, and the copies a window closed itself in the last few seconds, by pane.
 local HIDDEN_KEY, WIDTH_KEY, CLOSING_KEY = "hidden", "width", "closing"
+-- The width in terminal cells, which `WIDTH_KEY` (a share of the tab) follows: see `sidebar.holdCells`.
+local CELLS_KEY = "cells"
 -- How long (`os.time()` seconds) a window's own close of a copy stays known to the other windows.
 local CLOSING_FOR = 5
 -- How long (`tern.now()` milliseconds) a copy this VM opened counts as ours while `cx.canvas:list()` does not show
@@ -253,6 +255,7 @@ local function noteDraggedWidth(cx: WindowCx, tabs: { number })
 					copy.width, copy.shape = width, shape
 					if dragged then
 						tern.kv.set(WIDTH_KEY, width)
+						tern.kv.set(CELLS_KEY, nil)
 						copy.goal = width
 						return
 					end
@@ -458,6 +461,48 @@ function sidebar.sync(cx: WindowCx, front: number?)
 		if copies[change.pane].goal ~= width and owned(cx, change.pane) then
 			resize(cx, change.pane, change.tab, width)
 		end
+	end
+end
+
+local holding = false
+
+--- Keeps the sidebar as many cells wide as the user left it. Tern lays tabs out by shares, so the same share is
+--- another size once the Files panel beside the tab is wider or hidden: this reads the real size of the copy in the
+--- front tab (`tern inspect`) and corrects the shared width. After a drag it keeps the new size instead.
+function sidebar.holdCells(_cx: WindowCx?)
+	if holding or hidden() then
+		return
+	end
+	holding = true
+	local ok, err = pcall(function()
+		tern.process.run(sessionReader.inspectCommand(), platform.options(5000), function(result: ProcessResult, cx: WindowCx?)
+			holding = false
+			if not cx or result.status ~= 0 or result.timed_out then
+				return
+			end
+			local focused = cx.session:focused()
+			local front = focused and cx.session:tab_of(focused)
+			for _, pane in tern.json.decode(result.stdout).panes do
+				local copy = copies[pane.pane]
+				local width = copy and front and cx.session:tab_of(pane.pane) == front and measure(cx, front, pane.pane)
+				if width and pane.cols > 0 then
+					-- One cell of this window, so that tabs match closely in a wide one too.
+					placement.TOLERANCE = math.min(placement.TOLERANCE, width / pane.cols)
+					local cells = tern.kv.get(CELLS_KEY)
+					if type(cells) ~= "number" then
+						tern.kv.set(CELLS_KEY, pane.cols)
+					elseif math.abs(cells - pane.cols) > 1 then
+						tern.kv.set(WIDTH_KEY, math.min(width * cells / pane.cols, 0.9))
+						sidebar.sync(cx, front)
+					end
+					return
+				end
+			end
+		end)
+	end)
+	if not ok then
+		holding = false
+		print("agents: the width read did not start: " .. tostring(err))
 	end
 end
 
@@ -680,7 +725,7 @@ function sidebar.copySession(cx: WindowCx, act: sessionCopy.Act, file: string)
 	local ok, err = pcall(function()
 		tern.process.run(
 			platform.head(file),
-			{ timeout_ms = 5000 },
+			platform.options(5000),
 			function(result: ProcessResult, later: WindowCx?)
 				if not later then
 					return

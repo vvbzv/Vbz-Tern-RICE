@@ -1,0 +1,6 @@
+schema = 1
+id = "files-width"
+name = "Files width"
+version = "0.1.0"
+description = "Keeps the Files panel the same width in every tab: the one you last dragged it to."
+window = "window.luau"

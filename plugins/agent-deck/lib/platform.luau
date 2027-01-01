@@ -15,6 +15,12 @@ local function python(verb: string, args: { string }): { string }
 	return argv
 end
 
+--- The options of a command killed after `timeout_ms`. It runs in the home folder on Windows, which locks a running
+--- process's folder: in the default one, the plugin's, it would block an update.
+function platform.options(timeout_ms: number): ProcessOptions
+	return { timeout_ms = timeout_ms, cwd = if windows then platform.home() else nil }
+end
+
 --- The command that runs the shell `script` with `args`; on Windows, `verb` of `windows.py`.
 function platform.shell(verb: string, script: string, args: { string }): { string }
 	if windows then

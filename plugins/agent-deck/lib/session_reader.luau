@@ -129,7 +129,7 @@ function reader.scan(home: string?, force: boolean, places: Places, changed: (cx
 	running, startedAt = true, now
 	local dir = home .. "/.omp/agent/sessions"
 	local ok, err = pcall(function()
-		tern.process.run(platform.shell("scan", SCRIPT, { dir, tostring(PER_FOLDER) }), { timeout_ms = TIMEOUT }, function(result: ProcessResult, cx: WindowCx?)
+		tern.process.run(platform.shell("scan", SCRIPT, { dir, tostring(PER_FOLDER) }), platform.options(TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
 			running = false
 			if not result.timed_out then
 				local list: { viewModel.Session } = {}
@@ -247,7 +247,7 @@ local function readModels(files: { [number]: string }, changed: (cx: WindowCx) -
 		return
 	end
 	local ok, err = pcall(function()
-		tern.process.run(platform.shell("models", MODELS, args), { timeout_ms = MODEL_TIMEOUT }, function(result: ProcessResult, cx: WindowCx?)
+		tern.process.run(platform.shell("models", MODELS, args), platform.options(MODEL_TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
 			-- grep exits 1 when no file has a match and 2 when a file is gone: the output still holds the others.
 			if this ~= modelRead or result.timed_out then
 				return
@@ -283,6 +283,11 @@ function reader.watch(files: { string }, changed: (cx: WindowCx) -> ())
 	end
 end
 
+--- The command that prints `tern inspect --json`: each pane's size and the session file its omp reported.
+function reader.inspectCommand(): { string }
+	return platform.shell("inspect", INSPECT, {})
+end
+
 --- Reads which session file each pane's omp reported (`omp_session_file` in `tern inspect --json`), then the model
 --- each of those sessions names. `changed` runs, with a fresh `cx`, when either answer differs from the last one.
 function reader.readReported(changed: (cx: WindowCx) -> ())
@@ -292,7 +297,7 @@ function reader.readReported(changed: (cx: WindowCx) -> ())
 	end
 	inspecting = true
 	local ok, err = pcall(function()
-		tern.process.run(platform.shell("inspect", INSPECT, {}), { timeout_ms = INSPECT_TIMEOUT }, function(result: ProcessResult, cx: WindowCx?)
+		tern.process.run(reader.inspectCommand(), platform.options(INSPECT_TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
 			inspecting = false
 			if result.status == 0 and not result.timed_out then
 				local decoded, data = pcall(tern.json.decode, result.stdout)

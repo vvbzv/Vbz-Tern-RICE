@@ -92,7 +92,7 @@ function reader.read(home: string?, changed: (cx: WindowCx) -> ())
 	end
 	running = true
 	local ok, err = pcall(function()
-		tern.process.run(reader.command(home), { timeout_ms = TIMEOUT }, function(result: ProcessResult, cx: WindowCx?)
+		tern.process.run(reader.command(home), platform.options(TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
 			running = false
 			local list = reader.quotasOf(result, os.time() * 1000)
 			if not same(found, list) then

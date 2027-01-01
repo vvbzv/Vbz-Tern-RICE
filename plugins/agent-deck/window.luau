@@ -129,11 +129,21 @@ tern.timer(0, function(cx: WindowCx?)
 	end
 end)
 
+tern.timer(1500, sidebar.holdCells)
+
+-- The user dragged a divider, perhaps the sidebar's: every copy takes that width.
+tern.on("split_resized", function(ev: SplitResizedEvent, cx: WindowCx)
+	sidebar.sync(cx, ev.tab)
+	tern.timer(300, sidebar.holdCells)
+end)
+
 -- A tab switch, also to a tab restored from the daemon (which fires no `tab_created`), and pane titles.
 tern.on("focus", function(ev: FocusEvent, cx: WindowCx)
 	store.clearResult(ev.pane)
 	sidebar.sync(cx, ev.tab)
 	sidebar.refresh(cx)
+	-- After the Files panel has settled at this tab's width.
+	tern.timer(800, sidebar.holdCells)
 end)
 
 -- A pane renamed itself (omp titles its pane after the chat): its row shows the new title. omp also retitles its

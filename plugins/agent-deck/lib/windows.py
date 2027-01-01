@@ -59,14 +59,17 @@ def scan(folder, keep):
 
 
 def inspect():
-    """`tern inspect --json`, cut down to each pane's omp session file."""
+    """`tern inspect --json`, cut down to each pane's width and omp session file."""
     installed = Path(os.environ.get("LOCALAPPDATA", ""), "Programs", "Tern", "tern.com")
     tern = os.environ.get("TERN_EXE") or shutil.which("tern") or str(installed)
     result = subprocess.run([tern, "inspect", "--json"], capture_output=True, check=True)
     panes = [
-        {"pane": entry["pane"], "omp_session_file": slashes(entry["omp_session_file"])}
+        {
+            "pane": entry["pane"],
+            "cols": entry["cols"],
+            "omp_session_file": slashes(entry.get("omp_session_file") or ""),
+        }
         for entry in json.loads(result.stdout).get("panes", [])
-        if entry.get("omp_session_file")
     ]
     print(json.dumps({"panes": panes}))
 

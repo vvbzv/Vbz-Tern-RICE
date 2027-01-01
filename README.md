@@ -20,6 +20,7 @@ Based on [illustriousdevelopment/tern-themes](https://github.com/illustriousdeve
 | `plugins/slateline/` | Slateline chrome plugin (Tern plugin). Includes the Night Owl Black CSS variables, `Noto Sans Thai` chat and UI text, `JetBrainsMono NFM` code, muted thinking blocks, dimmed tool/work rows, boxed final answers, and squarish chrome. |
 | `plugins/powerline/` | Powerline widgets plugin (Spotify, CPU, date, clock, host) with **Windows fixes** in `collect.py`: `strftime("%-d")` replaced by `now.day`, and CPU sampling via `GetSystemTimes` (no `/proc` or macOS APIs). |
 | `plugins/omp-stats/` | Custom widget plugin: reads the focused tab's omp chat file and offers 5 widget-bar stats — `omp-stats/stream` (tok/s + sparkline), `tokens`, `cost`, `cache` (ring/bar cache hit), `context`. |
+| `plugins/files-width/` | Keeps the Files panel the same width in every tab (Tern keeps one per tab): drag it in one tab and the others follow when you open them. Windows only; it does nothing elsewhere. |
 | `plugins/recent-tabs/` | Recent tabs plugin 1.2.0 (upstream `b24deda`): the tab you work in for 2 seconds moves to the top of its session, below pinned tabs. **Needs you** (added here): a tab whose agent waits for your answer turns orange and moves right below the pinned tabs, longest wait first, until you answer; the tab you are in turns orange but does not move. **Pin or unpin tab**: `Ctrl+Alt+P` (`⌥⌘T` on macOS) or the command palette. Patched here because upstream's shortcut becomes `Win+Alt+T` on Windows, which the Game Bar uses. To turn it off: `tern plugin remove recent-tabs`. |
 | `plugins/agent-deck/` | The other sidebar choice: [Agent Deck](https://github.com/matteoantoci/tern-agent-deck) 0.1.0 (`7c6c93b`, MIT) with Windows support added and the theme's fonts and colors. See [Choose your sidebar](#choose-your-sidebar). |
 | `settings/settings.json` | My Tern `settings.json` snapshot: `theme_dark: slateline`, 12px JetBrainsMono NFM terminal, 11px UI, vertical tabs, widget bar order (Tern defaults + `omp-stats/*` + `powerline/*`). |
@@ -59,7 +60,7 @@ $env:VBZ_SIDEBAR = "agent-deck"; irm https://raw.githubusercontent.com/vvbzv/Vbz
 curl -fsSL https://raw.githubusercontent.com/vvbzv/Vbz-Tern-RICE/main/install.sh | VBZ_SIDEBAR=agent-deck bash
 ```
 
-Changes to Agent Deck here: on Windows its readers run `lib/windows.py` (Python 3) in place of macOS shell tools, paths with drive letters work, and the shortcut is `Ctrl+Alt+A` off macOS. The AI summaries of long replies are removed, so it sends no chat text to a model. Recent lists only chats in `~/.omp/agent/sessions`, not ones started with `--session-dir`.
+Changes to Agent Deck here: on Windows its readers run `lib/windows.py` (Python 3) in place of macOS shell tools, paths with drive letters work, and the shortcut is `Ctrl+Alt+A` off macOS. The panel keeps a fixed width; upstream's is a share of the tab, so it changed with the Files panel. The AI summaries of long replies are removed, so it sends no chat text to a model. Recent lists only chats in `~/.omp/agent/sessions`, not ones started with `--session-dir`.
 
 ## Requirements on a new machine
 
@@ -98,6 +99,7 @@ Leaves your colors and settings alone. Add `--force` to update an installed copy
 tern plugin install github.com/vvbzv/Vbz-Tern-RICE/plugins/slateline
 tern plugin install github.com/vvbzv/Vbz-Tern-RICE/plugins/powerline
 tern plugin install github.com/vvbzv/Vbz-Tern-RICE/plugins/omp-stats
+tern plugin install github.com/vvbzv/Vbz-Tern-RICE/plugins/files-width
 # one sidebar:
 tern plugin install github.com/vvbzv/Vbz-Tern-RICE/plugins/recent-tabs
 tern plugin install github.com/vvbzv/Vbz-Tern-RICE/plugins/agent-deck
@@ -120,6 +122,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1   # Windows
 | `plugins/slateline/*` | `plugins/slateline/*` |
 | `plugins/powerline/*` | `plugins/powerline/*` |
 | `plugins/omp-stats/*` | `plugins/omp-stats/*` |
+| `plugins/files-width/*` | `plugins/files-width/*` |
 | `plugins/recent-tabs/*` or `plugins/agent-deck/*` | the same folder under `plugins/` |
 | `settings/settings.json` keys | merge into `settings.json` |
 

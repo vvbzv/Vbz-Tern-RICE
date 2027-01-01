@@ -122,7 +122,7 @@ function reader.readCredentials(home: string?, changed: (cx: WindowCx) -> ())
 		return
 	end
 	local ok, err = pcall(function()
-		tern.process.run(reader.command(home), { timeout_ms = CREDENTIALS_TIMEOUT }, function(result: ProcessResult, cx: WindowCx?)
+		tern.process.run(reader.command(home), platform.options(CREDENTIALS_TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
 			kinds = reader.kindsOf(result)
 			update(cx, changed)
 		end)
@@ -157,7 +157,7 @@ local function readNew(sizes: { [string]: number }, changed: (cx: WindowCx) -> (
 		finish(nil, changed)
 		return
 	end
-	tern.process.run(platform.shell("costs", READ, args), { timeout_ms = READ_TIMEOUT }, function(result: ProcessResult, cx: WindowCx?)
+	tern.process.run(platform.shell("costs", READ, args), platform.options(READ_TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
 		-- A read cut by the timeout still holds the files it read whole.
 		costs.apply(files, costs.chunks(result.stdout))
 		finish(cx, changed)
@@ -188,7 +188,7 @@ function reader.read(reported: { [number]: string }, changed: (cx: WindowCx) -> 
 	end
 	running = true
 	local ok, err = pcall(function()
-		tern.process.run(platform.shell("sizes", LIST, list), { timeout_ms = LIST_TIMEOUT }, function(result: ProcessResult, cx: WindowCx?)
+		tern.process.run(platform.shell("sizes", LIST, list), platform.options(LIST_TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
 			if result.timed_out then
 				finish(cx, changed)
 				return

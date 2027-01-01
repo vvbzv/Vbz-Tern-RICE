@@ -119,7 +119,7 @@ param(
             $other = Join-Path $config "plugins\$plugin"
             if (Test-Path $other) { Remove-Item $other -Recurse -Force }
         }
-        foreach ($plugin in @("slateline", "powerline", "omp-stats", $sidebar)) {
+        foreach ($plugin in @("slateline", "powerline", "omp-stats", "files-width", $sidebar)) {
             $dst = Join-Path $config "plugins\$plugin"
             New-Item -ItemType Directory -Force -Path $dst | Out-Null
             Copy-Item (Join-Path $root "plugins\$plugin\*") $dst -Recurse -Force
