@@ -56,6 +56,7 @@ end
 -- Shows or hides the sidebar everywhere: the palette command, its key and the head's hide button.
 local function toggleSidebar(cx: WindowCx)
 	sidebar.toggle(cx)
+	tern.chrome.refresh()
 	startTicking()
 	sidebar.scanSessions(false)
 end
@@ -67,6 +68,22 @@ tern.command({
 	-- Off macOS, cmd is the Windows key.
 	keys = { if tern.runtime.os == "macos" then "cmd+alt+a" else "ctrl+alt+a" },
 	run = toggleSidebar,
+})
+
+-- The same toggle as a button (Slateline moves it into the top bar).
+tern.chrome.widget("toggle", {
+	name = "Agents sidebar",
+	description = "Shows or hides the Agents sidebar",
+	icon = "agents",
+	render = function()
+		local shown = not sidebar.hidden()
+		return {
+			text = "",
+			tone = if shown then "accent" else nil,
+			title = (if shown then "Hide" else "Show") .. " Agents sidebar",
+			command = "plugin." .. tern.plugin.id .. ".toggle-sidebar",
+		}
+	end,
 })
 
 tern.command({

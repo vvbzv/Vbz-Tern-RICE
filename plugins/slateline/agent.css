@@ -11,7 +11,7 @@
 html.tn-themed[data-theme='dark'] .tn-stage > .tn-pane.agent::before {
     content: '';
     position: absolute;
-    inset: 3px;
+    inset: var(--sl-frame);
     z-index: 7;
     pointer-events: none;
     opacity: 0;

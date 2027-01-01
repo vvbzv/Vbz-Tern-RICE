@@ -1,6 +1,6 @@
 # Vbz Tern RICE
 
-My Tern 1.0.8 setup: **Slateline** chrome + **Night Owl Black** palette + **JetBrains Mono Nerd Font** (terminal, code) + **Noto Sans Thai** (chat sentences, tabs, sidebar, widget bar) + custom widget bar mods, including the `omp-stats` widget plugin.
+My Tern 1.0.8 setup: **Slateline** chrome + **Night Owl Black** palette + **JetBrains Mono Nerd Font** (terminal, code) + **Noto Sans Thai** (chat sentences and all of the interface) + custom widget bar mods, including the `omp-stats` widget plugin.
 
 **Quick install on Windows** (PowerShell; needs Tern and Python 3), theme, plugins, settings and fonts in one go:
 
@@ -23,14 +23,14 @@ Based on [illustriousdevelopment/tern-themes](https://github.com/illustriousdeve
 | `plugins/files-width/` | Keeps the Files panel the same width in every tab (Tern keeps one per tab): drag it in one tab and the others follow when you open them. Windows only; it does nothing elsewhere. |
 | `plugins/recent-tabs/` | Recent tabs plugin 1.2.0 (upstream `b24deda`): the tab you work in for 2 seconds moves to the top of its session, below pinned tabs. **Needs you** (added here): a tab whose agent waits for your answer turns orange and moves right below the pinned tabs, longest wait first, until you answer; the tab you are in turns orange but does not move. **Pin or unpin tab**: `Ctrl+Alt+P` (`⌥⌘T` on macOS) or the command palette. Patched here because upstream's shortcut becomes `Win+Alt+T` on Windows, which the Game Bar uses. To turn it off: `tern plugin remove recent-tabs`. |
 | `plugins/agent-deck/` | The other sidebar choice: [Agent Deck](https://github.com/matteoantoci/tern-agent-deck) 0.1.0 (`7c6c93b`, MIT) with Windows support added and the theme's fonts and colors. See [Choose your sidebar](#choose-your-sidebar). |
-| `settings/settings.json` | My Tern `settings.json` snapshot: `theme_dark: slateline`, 12px JetBrainsMono NFM terminal, 11px UI, vertical tabs, widget bar order (Tern defaults + `omp-stats/*` + `powerline/*`). |
+| `settings/settings.json` | My Tern `settings.json` snapshot: `theme_dark: slateline`, 12px JetBrainsMono NFM terminal, 11px UI, tabs along the top, widget bar order (Tern defaults + `omp-stats/*` + `powerline/*`). |
 | `fonts/NotoSansThai/` | Noto Sans Thai, the chat sentence font (SIL Open Font License, see `OFL.txt` there). |
 | `install.ps1` / `install.sh` | Copy the theme and plugins into Tern's config folder and merge the settings preset, keeping a backup. `install.ps1` also installs the fonts. |
 
 ### Visual / behavior mods applied
 
 - **Palette**: Night Owl Black (from [thedavej/night-owl-black](https://github.com/thedavej/night-owl-black)).
-- **UI font**: tabs, sidebar, Files panel and widget bar use `Noto Sans Thai`. Delete the `:is(#sidebar, #tabbar, #widgetbar, nav.ft)` rule in `slateline.css` to put them back in JetBrains Mono.
+- **UI font**: everything outside the panes (tabs, sidebar, Files panel, widget bar, Settings, command palette, menus, pop-ups) uses `Noto Sans Thai`. Set `--sl-ui-face` to `var(--sl-face)` in `slateline.css` for JetBrains Mono instead.
 - **Code + terminal font**: `JetBrainsMono NFM` (Nerd Font Mono), also for tool rows and the input box. `slateline.css` `--sl-face` puts it first; falls back to Berkeley Mono / system monospace if absent.
 - **Thinking blocks**: heavily muted near the black background so reasoning recedes behind the final answer — body `#1f242b`, header `#252b33` at 70% opacity; brighten on hover (`#546373` body, `#5f7e97` header).
 - **Tool-call / work rows**: `.sf-tool.sf-work > .sf-tool-head` and `.sf-work .sf-row` at `opacity: 0.58`, full opacity on hover or when expanded.
@@ -44,7 +44,7 @@ The installer asks which one to use and keeps your choice on later updates. Run 
 
 | | `recent-tabs` (default) | `agent-deck` |
 | --- | --- | --- |
-| Where | Tern's own tab list on the left | An extra panel on the right of every tab; the tab list stays as Tern has it |
+| Where | Tern's own tab list | An extra panel on the right of every tab; the tab list stays as Tern has it |
 | Lists | Every tab | AI agents and their subagents, by project |
 | Order | Pinned, needs you, most recently used | Needs you, working, idle |
 | Extras | None | Cost and quota, recent omp chats to resume, tabs named after their agent |
@@ -60,7 +60,7 @@ $env:VBZ_SIDEBAR = "agent-deck"; irm https://raw.githubusercontent.com/vvbzv/Vbz
 curl -fsSL https://raw.githubusercontent.com/vvbzv/Vbz-Tern-RICE/main/install.sh | VBZ_SIDEBAR=agent-deck bash
 ```
 
-Changes to Agent Deck here: on Windows its readers run `lib/windows.py` (Python 3) in place of macOS shell tools, paths with drive letters work, and the shortcut is `Ctrl+Alt+A` off macOS. The panel keeps a fixed width; upstream's is a share of the tab, so it changed with the Files panel. The AI summaries of long replies are removed, so it sends no chat text to a model. Recent lists only chats in `~/.omp/agent/sessions`, not ones started with `--session-dir`.
+Changes to Agent Deck here: on Windows its readers run `lib/windows.py` (Python 3) in place of macOS shell tools, paths with drive letters work, and the shortcut is `Ctrl+Alt+A` off macOS. On Windows the panel keeps a fixed width; upstream's is a share of the tab, so it changes with the Files panel. With tabs along the top, a robot button before the Files button shows or hides the panel; with side tabs the button is in the widget bar. The AI summaries of long replies are removed, so it sends no chat text to a model. Recent lists only chats in `~/.omp/agent/sessions`, not ones started with `--session-dir`.
 
 ## Requirements on a new machine
 

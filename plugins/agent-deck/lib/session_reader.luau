@@ -283,11 +283,6 @@ function reader.watch(files: { string }, changed: (cx: WindowCx) -> ())
 	end
 end
 
---- The command that prints `tern inspect --json`: each pane's size and the session file its omp reported.
-function reader.inspectCommand(): { string }
-	return platform.shell("inspect", INSPECT, {})
-end
-
 --- Reads which session file each pane's omp reported (`omp_session_file` in `tern inspect --json`), then the model
 --- each of those sessions names. `changed` runs, with a fresh `cx`, when either answer differs from the last one.
 function reader.readReported(changed: (cx: WindowCx) -> ())
@@ -297,7 +292,7 @@ function reader.readReported(changed: (cx: WindowCx) -> ())
 	end
 	inspecting = true
 	local ok, err = pcall(function()
-		tern.process.run(reader.inspectCommand(), platform.options(INSPECT_TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
+		tern.process.run(platform.shell("inspect", INSPECT, {}), platform.options(INSPECT_TIMEOUT), function(result: ProcessResult, cx: WindowCx?)
 			inspecting = false
 			if result.status == 0 and not result.timed_out then
 				local decoded, data = pcall(tern.json.decode, result.stdout)

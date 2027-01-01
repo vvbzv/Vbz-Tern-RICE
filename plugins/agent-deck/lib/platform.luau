@@ -39,6 +39,11 @@ function platform.sqlite(database: string, sql: string): { string }
 	return { "/usr/bin/sqlite3", "-readonly", "-separator", "\t", database, sql }
 end
 
+--- The command that prints the width in cells of each pane on screen; nil off Windows.
+function platform.widths(): { string }?
+	return if windows then python("widths", {}) else nil
+end
+
 --- The command that prints the first 4096 bytes of `file`.
 function platform.head(file: string): { string }
 	if windows then

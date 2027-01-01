@@ -59,19 +59,32 @@ def scan(folder, keep):
 
 
 def inspect():
-    """`tern inspect --json`, cut down to each pane's width and omp session file."""
+    """`tern inspect --json`, cut down to each pane's omp session file."""
     installed = Path(os.environ.get("LOCALAPPDATA", ""), "Programs", "Tern", "tern.com")
     tern = os.environ.get("TERN_EXE") or shutil.which("tern") or str(installed)
     result = subprocess.run([tern, "inspect", "--json"], capture_output=True, check=True)
     panes = [
-        {
-            "pane": entry["pane"],
-            "cols": entry["cols"],
-            "omp_session_file": slashes(entry.get("omp_session_file") or ""),
-        }
+        {"pane": entry["pane"], "omp_session_file": slashes(entry["omp_session_file"])}
         for entry in json.loads(result.stdout).get("panes", [])
+        if entry.get("omp_session_file")
     ]
     print(json.dumps({"panes": panes}))
+
+
+def widths():
+    """`<pane id> TAB <columns>` for each pane on screen, from the window itself.
+
+    `tern inspect` keeps the old size of a pane for a while after it opens or its neighbour moves.
+    `tern ctl` needs the session daemon's pipe, which Tern blanks for a plugin's processes;
+    TERN_WINDOW_KEY still names the plugin's window. An elevated Tern has a daemon of its own.
+    """
+    for pipe in os.listdir("\\\\.\\pipe\\"):
+        if pipe.startswith("tern-"):
+            env = {**os.environ, "TERN_PANE_SOCKET": "\\\\.\\pipe\\" + pipe}
+            result = subprocess.run(["tern", "ctl", "state"], capture_output=True, env=env)
+            if result.returncode == 0:
+                for pane in json.loads(result.stdout)["panes"]:
+                    emit(pane["id"], pane["cols"])
 
 
 def models(*files):
@@ -137,7 +150,7 @@ def head(file):
         sys.stdout.buffer.write(handle.read(4096))
 
 
-VERBS = {verb.__name__: verb for verb in (scan, inspect, models, sizes, costs, sql, head)}
+VERBS = {verb.__name__: verb for verb in (scan, inspect, widths, models, sizes, costs, sql, head)}
 
 if __name__ == "__main__":
     VERBS[sys.argv[1]](*sys.argv[2:])

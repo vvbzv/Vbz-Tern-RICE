@@ -26,6 +26,9 @@ html.tn-themed.tn-themed[data-theme='dark'] {
     --sl-steel: #5f7e97;
     --sl-corner: 9px;
     --sl-face: 'JetBrainsMono NFM', 'Berkeley Mono', 'Berkeley Mono Variable', 'Ioskeley Mono Term', ui-monospace, 'SF Mono', Menlo, monospace;
+    /* Everything outside the panes. The Nerd Font comes second for icons in tab titles.
+       Set it to var(--sl-face) for JetBrains Mono everywhere. */
+    --sl-ui-face: 'Noto Sans Thai', 'JetBrainsMono NFM', 'Segoe UI', sans-serif;
 
     --tv-bg: var(--sl-base) !important;
     --tv-cur: #80a4c2 !important;
@@ -60,7 +63,7 @@ html.tn-themed.tn-themed[data-theme='dark'] {
     --r-card: 0px;
     --r-panel: 0px;
     /* Tern sets the UI faces inline from Settings › Appearance; only !important wins. */
-    --sans: var(--sl-face) !important;
+    --sans: var(--sl-ui-face) !important;
     --mono: var(--sl-face) !important;
 
     caret-color: var(--sl-blue);
@@ -76,7 +79,7 @@ html.tn-themed.tn-themed[data-theme='dark'] textarea {
  * Declared on the consumers so each can size them with its own --sl-corner.
  */
 html.tn-themed[data-theme='dark'] #sidebar .nav-row.on,
-html.tn-themed[data-theme='dark'] #tabbar .tt.on,
+html.tn-themed[data-theme='dark'] #tabbar :is(.tt.on, .tb-tabs.flying .tt.on),
 html.tn-themed[data-theme='dark'] .tn-stage .tn-pane.multi:is(.on, .was):not(.headed) .tn-body::before {
     background-image:
         linear-gradient(var(--sl-blue), var(--sl-blue)),
@@ -109,7 +112,7 @@ html.tn-themed[data-theme='dark'] #sidebar .nav-head {
     border-radius: 0;
     font-size: 11px;
     font-weight: 500;
-    letter-spacing: 0.12em;
+    letter-spacing: normal;
     text-transform: none;
     color: var(--sl-ink-4);
 }
@@ -136,7 +139,6 @@ html.tn-themed[data-theme='dark'] #sidebar .nav-head .chev {
     opacity: 0.55;
 }
 html.tn-themed[data-theme='dark'] #sidebar .nav-head .n {
-    letter-spacing: 0;
     color: var(--sl-ink-4);
 }
 html.tn-themed[data-theme='dark'] #sidebar .g-sp-cur .nav-head,
@@ -206,11 +208,57 @@ html.tn-themed[data-theme='dark'] #tabbar .tt:hover {
     background-color: rgb(from var(--sl-ink) r g b / 4%);
     color: var(--sl-ink);
 }
-html.tn-themed[data-theme='dark'] #tabbar .tt.on {
+html.tn-themed[data-theme='dark'] #tabbar :is(.tt.on, .tb-tabs.flying .tt.on) {
     --sl-corner: 6px;
     color: var(--sl-ink);
     background-color: rgb(from var(--sl-blue) r g b / 9%);
     box-shadow: inset 0 0 0 1px rgb(from var(--sl-blue) r g b / 28%);
+}
+/* On a tab switch Tern stretches a round blob from one tab to the other (.tb-view), in a shape set
+   by script. The square box fades in on the new tab instead. */
+html.tn-themed[data-theme='dark'] #tabbar .tb-view {
+    display: none;
+}
+/* Agent Deck's button: Tern lets plugins put one in the widget bar only, so it is moved up here,
+   before the top bar's own icons. Where the window draws its own caption buttons (.csd: Windows,
+   Linux) those icons end a fixed distance from the right edge. */
+html.tn-themed[data-theme='dark'].csd.tabs-h:has(#widgetbar [data-widget='agent-deck/toggle']) #tabbar .tb-tools {
+    margin-left: 34px;
+}
+html.tn-themed[data-theme='dark'].csd.tabs-h #widgetbar .wg[data-widget='agent-deck/toggle'] {
+    position: fixed;
+    top: 6px;
+    right: 370px;
+    z-index: 50;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 8px;
+    color: var(--t2) !important;
+    -webkit-app-region: no-drag;
+}
+html.tn-themed[data-theme='dark'].csd.tabs-h #widgetbar .wg[data-widget='agent-deck/toggle']:hover {
+    background: var(--l1);
+}
+html.tn-themed[data-theme='dark'].csd.tabs-h #widgetbar .wg[data-widget='agent-deck/toggle'][data-tone='accent'] {
+    color: var(--accent-ink) !important;
+    background: var(--accent-tint);
+}
+html.tn-themed[data-theme='dark'].csd.tabs-h #widgetbar .wg[data-widget='agent-deck/toggle'] :is(.wg-ico, .ico) {
+    width: 15px;
+    height: 15px;
+    color: inherit !important;
+    opacity: 1 !important;
+}
+html.tn-themed[data-theme='dark'] #tabbar .tb-tabs.flying .tt.on {
+    animation: slTabIn 140ms ease-out;
+}
+@keyframes slTabIn {
+    from { background-color: transparent; box-shadow: inset 0 0 0 1px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html.tn-themed[data-theme='dark'] #tabbar .tb-tabs.flying .tt.on { animation: none; }
 }
 html.tn-themed[data-theme='dark'] #tabbar .tn-tx {
     border-radius: 0;
@@ -223,24 +271,51 @@ html.tn-themed[data-theme='dark'] #panel {
 }
 
 html.tn-themed[data-theme='dark'] .tn-stage > .tn-pane {
-    padding: 3px;
+    --sl-frame: 3px;  /* the frame's distance from the pane's edges: top right bottom left */
+    padding: var(--sl-frame);
+    /* One square frame, drawn below: Tern's rounded edge would cross it in the window's corners. */
+    --tn-card-r: 0px !important;
+    --tn-card-bl: 0px !important;
+    --tn-card-br: 0px !important;
+    --tn-card-edge: 0 0 transparent !important;
 }
 html.tn-themed[data-theme='dark'] .tn-stage > .tn-pane::after {
     content: '';
     position: absolute;
-    inset: 3px;
+    inset: var(--sl-frame);
     z-index: 8;
     pointer-events: none;
     border: 1px solid var(--sl-line);
 }
+/* Neighbours touch and share one line, drawn by the one to the left or above: its content can end
+   a pixel short of its edge, and the line covers that. Tern marks the sides at the window's edge:
+   .edge-t, .edge-r, .foot (bottom) and .edge-l. */
+html.tn-themed[data-theme='dark'] .tn-stage > .tn-pane.multi:not(.pip, .glimpse) {
+    --sl-t: 0px;
+    --sl-r: 0px;
+    --sl-b: 0px;
+    --sl-l: 0px;
+    --sl-frame: var(--sl-t) var(--sl-r) var(--sl-b) var(--sl-l);
+}
+html.tn-themed[data-theme='dark'] .tn-stage > .tn-pane.multi.edge-t:not(.pip, .glimpse) { --sl-t: 3px; }
+html.tn-themed[data-theme='dark'] .tn-stage > .tn-pane.multi.edge-r:not(.pip, .glimpse) { --sl-r: 3px; }
+html.tn-themed[data-theme='dark'] .tn-stage > .tn-pane.multi.foot:not(.pip, .glimpse) { --sl-b: 3px; }
+html.tn-themed[data-theme='dark'] .tn-stage > .tn-pane.multi.edge-l:not(.pip, .glimpse) { --sl-l: 3px; }
+html.tn-themed[data-theme='dark'] .tn-stage > .tn-pane.multi:not(.edge-l, .pip, .glimpse)::after { border-left-width: 0; }
+html.tn-themed[data-theme='dark'] .tn-stage > .tn-pane.multi:not(.edge-t, .pip, .glimpse)::after { border-top-width: 0; }
 html.tn-themed[data-theme='dark'] .tn-stage > .tn-pane.on::after {
     border-color: var(--sl-line-2);
 }
 
-/* Tern's focus cue is a 1px gradient across the top; widen it into corner marks. */
+/* The focused pane of several gets corner marks in place of Tern's gradient across the top. */
+html.tn-themed[data-theme='dark'] .tn-stage .tn-pane.multi:not(.headed) .tn-body > .tn-focus {
+    display: none;
+}
 html.tn-themed[data-theme='dark'] .tn-stage .tn-pane.multi:is(.on, .was):not(.headed) .tn-body::before {
+    content: '';
+    position: absolute;
     inset: 0;
-    height: auto;
+    pointer-events: none;
     z-index: 9;
     opacity: 1;
 }
@@ -303,7 +378,7 @@ html.tn-themed[data-theme='dark'] .cmdk .tn-pl-scope {
 }
 html.tn-themed[data-theme='dark'] .cmdk .ck-group {
     font-size: 11px;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
 }
 html.tn-themed[data-theme='dark'] .cmdk .ck-group {
@@ -384,11 +459,14 @@ html.tn-themed[data-theme='dark'] #sidebar .nav-row .tn-dk-g {
     padding: 2.4px 0 0 1.4px;
 }
 
-/* Tabs, sidebar, Files panel, widget bar and Agent Deck in a reading font; code, terminal, tool rows and the
-   input box stay on the root --sl-face. The Nerd Font comes second for icons in tab titles.
-   Delete this rule to put them back in JetBrains Mono. */
+/* Panes hold the terminal, code, tool rows and the input box: they keep the code font. */
+html.tn-themed[data-theme='dark'] .tn-pane {
+    --sans: var(--sl-face) !important;
+    font-family: var(--sl-face);
+}
+/* Shortcuts, numbers and paths here are in the UI font too; elsewhere they keep the code font. */
 html.tn-themed[data-theme='dark'] :is(#sidebar, #tabbar, #widgetbar, nav.ft, [data-role='agents.root']) {
-    --sl-face: 'Noto Sans Thai', 'JetBrainsMono NFM', 'Segoe UI', sans-serif;
+    --sl-face: var(--sl-ui-face);
     --sans: var(--sl-face) !important;
     --mono: var(--sl-face) !important;
     font-family: var(--sl-face);

@@ -5,7 +5,7 @@
   "font_family": "JetBrainsMono NFM",
   "font_weight": 600,
   "ui_font": "JetBrainsMono Nerd Font",
-  "tabs": "Vertical",
+  "tabs": "Horizontal",
   "widgets": [
     {
       "id": "cwd"
@@ -54,6 +54,9 @@
     },
     {
       "id": "powerline/host"
+    },
+    {
+      "id": "agent-deck/toggle"
     }
   ]
 }

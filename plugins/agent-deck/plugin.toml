@@ -6,3 +6,6 @@ description = "A sidebar in every tab: your coding agents and their subagents by
 icon = "bot"
 window = "window.luau"
 styles = ["agents.css"]
+
+[icons]
+agents = "icons/agents.svg"

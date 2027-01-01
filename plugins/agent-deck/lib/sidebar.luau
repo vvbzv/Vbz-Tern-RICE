@@ -468,31 +468,32 @@ local holding = false
 
 --- Keeps the sidebar as many cells wide as the user left it. Tern lays tabs out by shares, so the same share is
 --- another size once the Files panel beside the tab is wider or hidden: this reads the real size of the copy in the
---- front tab (`tern inspect`) and corrects the shared width. After a drag it keeps the new size instead.
+--- front tab and corrects the shared width. After a drag it keeps the new size instead. Windows only.
 function sidebar.holdCells(_cx: WindowCx?)
-	if holding or hidden() then
+	local command = platform.widths()
+	if not command or holding or hidden() then
 		return
 	end
 	holding = true
 	local ok, err = pcall(function()
-		tern.process.run(sessionReader.inspectCommand(), platform.options(5000), function(result: ProcessResult, cx: WindowCx?)
+		tern.process.run(command, platform.options(5000), function(result: ProcessResult, cx: WindowCx?)
 			holding = false
 			if not cx or result.status ~= 0 or result.timed_out then
 				return
 			end
 			local focused = cx.session:focused()
 			local front = focused and cx.session:tab_of(focused)
-			for _, pane in tern.json.decode(result.stdout).panes do
-				local copy = copies[pane.pane]
-				local width = copy and front and cx.session:tab_of(pane.pane) == front and measure(cx, front, pane.pane)
-				if width and pane.cols > 0 then
+			for id, count in string.gmatch(result.stdout, "(%d+)\t(%d+)") do
+				local pane, cols = tonumber(id) :: number, tonumber(count) :: number
+				local width = copies[pane] and front and cx.session:tab_of(pane) == front and measure(cx, front, pane)
+				if width and cols > 0 then
 					-- One cell of this window, so that tabs match closely in a wide one too.
-					placement.TOLERANCE = math.min(placement.TOLERANCE, width / pane.cols)
+					placement.TOLERANCE = math.min(placement.TOLERANCE, width / cols)
 					local cells = tern.kv.get(CELLS_KEY)
 					if type(cells) ~= "number" then
-						tern.kv.set(CELLS_KEY, pane.cols)
-					elseif math.abs(cells - pane.cols) > 1 then
-						tern.kv.set(WIDTH_KEY, math.min(width * cells / pane.cols, 0.9))
+						tern.kv.set(CELLS_KEY, cols)
+					elseif math.abs(cells - cols) > 1 then
+						tern.kv.set(WIDTH_KEY, math.min(width * cells / cols, 0.9))
 						sidebar.sync(cx, front)
 					end
 					return
