@@ -384,6 +384,16 @@ html.tn-themed[data-theme='dark'] #sidebar .nav-row .tn-dk-g {
     padding: 2.4px 0 0 1.4px;
 }
 
+/* Tabs, sidebar, Files panel and widget bar in a reading font; code, terminal, tool rows and the
+   input box stay on the root --sl-face. The Nerd Font comes second for icons in tab titles.
+   Delete this rule to put them back in JetBrains Mono. */
+html.tn-themed[data-theme='dark'] :is(#sidebar, #tabbar, #widgetbar, nav.ft) {
+    --sl-face: 'Noto Sans Thai', 'JetBrainsMono NFM', 'Segoe UI', sans-serif;
+    --sans: var(--sl-face) !important;
+    --mono: var(--sl-face) !important;
+    font-family: var(--sl-face);
+}
+
 /* ── omp chat density ─────────────────────────────────────────────────────
  * Tern's omp reader sets prose at 14px/1.65 inside an 880px column with 20px between blocks,
  * sized for a proportional face. In a monospace that reads large and loose, so the reader
@@ -393,7 +403,7 @@ html.tn-themed[data-theme='dark'] {
     --sl-read-fs: 13px;
     --sl-read-lh: 1.45;
     --sl-read-measure: 1040px;
-    /* Chat sentence font; code, terminal and the rest of the UI stay on --sl-face. Presets:
+    /* Chat sentence font; code and terminal stay on --sl-face. Presets:
          Segoe UI (Thai in Noto):  'Segoe UI', 'Noto Sans Thai', sans-serif   ws 0       ls 0        scale 1.1
          Noto Sans Thai:           'Noto Sans Thai', 'Segoe UI', sans-serif   ws 0       ls 0        scale 1.026
          JetBrains Mono (before):  var(--sl-face)                             ws -0.2em  ls -0.03em  scale 1 */

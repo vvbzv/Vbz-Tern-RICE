@@ -1,76 +1,11 @@
--- host.luau — reads omp session JSONL files on this host and answers stats
--- requests from the plugin's window half. Runs on the plugin worker thread.
+-- host.luau — reads the omp session JSONL file the plugin's window half names
+-- and answers with its stats. Runs on the plugin worker thread.
 
-local MAX_SESSIONS = 400
 local HISTORY = 24
 local cache = {} -- path -> { len = number, sum = table }
 
 local function num(v: any): number?
 	return if type(v) == "number" then v else nil
-end
-
-local function homeDir(): string?
-	local h = tern.getenv("USERPROFILE") or tern.getenv("HOME")
-	if h and h ~= "" then
-		return h
-	end
-	local drive, tail = tern.getenv("HOMEDRIVE"), tern.getenv("HOMEPATH")
-	if drive and tail then
-		return drive .. tail
-	end
-	return nil
-end
-
-local function addFrom(dir: string, files: { string })
-	local ok, items = pcall(tern.fs.list, dir)
-	if not ok then
-		return
-	end
-	for _, item in items do
-		if #files >= MAX_SESSIONS then
-			return
-		end
-		if item:sub(-6) == ".jsonl" then
-			files[#files + 1] = dir .. "/" .. item
-		end
-	end
-end
-
-local function sessionFiles(): { string }
-	local files = {}
-	local home = homeDir()
-	if not home then
-		return files
-	end
-	local roots = { home .. "/.omp/agent/sessions" }
-	local okProfiles, profiles = pcall(tern.fs.list, home .. "/.omp/profiles")
-	if okProfiles then
-		for _, name in profiles do
-			roots[#roots + 1] = home .. "/.omp/profiles/" .. name .. "/agent/sessions"
-		end
-	end
-	for _, root in roots do
-		local ok, dirs = pcall(tern.fs.list, root)
-		if ok then
-			for _, entry in dirs do
-				if #files >= MAX_SESSIONS then
-					break
-				end
-				local full = root .. "/" .. entry
-				if entry:sub(-6) == ".jsonl" then
-					files[#files + 1] = full
-				else
-					addFrom(full, files)
-				end
-			end
-		end
-	end
-	return files
-end
-
-local function normPath(p: any): string
-	local s = tostring(p or ""):gsub("\\", "/"):gsub("/+$", "")
-	return string.lower(s)
 end
 
 local function decodeLine(line: string): any
@@ -92,7 +27,6 @@ end
 local function summarize(content: string, path: string)
 	local s = {
 		path = path,
-		cwd = nil :: string?,
 		title = nil :: string?,
 		turns = 0,
 		input = 0,
@@ -104,15 +38,11 @@ local function summarize(content: string, path: string)
 		cost = 0,
 		lastTs = 0,
 		last = nil :: any,
+		timed = nil :: any, -- the latest reply with a speed: an interrupted one has none
 		history = {} :: { any },
 	}
 	for line in content:gmatch("[^\r\n]+") do
-		if line:find('{"type":"session",', 1, true) == 1 then
-			local entry = decodeLine(line)
-			if entry and type(entry.cwd) == "string" then
-				s.cwd = entry.cwd
-			end
-		elseif not s.title and line:find('{"type":"title",', 1, true) == 1 then
+		if not s.title and line:find('{"type":"title",', 1, true) == 1 then
 			local entry = decodeLine(line)
 			if entry and type(entry.title) == "string" then
 				s.title = entry.title
@@ -184,6 +114,9 @@ local function summarize(content: string, path: string)
 						rate = rate,
 						decodeRate = decodeRate,
 					}
+					if rate and rate > 0 then
+						s.timed = s.last
+					end
 				end
 			end
 		end
@@ -207,47 +140,32 @@ local function readSummary(path: string)
 end
 
 local function collect(data: any)
-	local bestSum = nil
-	if type(data.path) == "string" and data.path ~= "" then
-		bestSum = readSummary(data.path)
-	else
-		local wanted = normPath(data.cwd)
-		if wanted ~= "" then
-			for _, path in sessionFiles() do
-				local sum = readSummary(path)
-				if sum and sum.turns > 0 and sum.cwd and normPath(sum.cwd) == wanted then
-					if not bestSum or (sum.lastTs or 0) > (bestSum.lastTs or 0) then
-						bestSum = sum
-					end
-				end
-			end
-		end
-	end
-	if not bestSum or bestSum.turns == 0 then
+	local sum = readSummary(data.path)
+	if not sum or sum.turns == 0 then
 		return nil
 	end
-	local last = bestSum.last or {}
+	local last = sum.last or {}
+	local timed = sum.timed or {}
 	return {
 		ok = true,
-		cwd = bestSum.cwd or "",
-		title = bestSum.title,
+		title = sum.title,
 		model = last.model,
 		provider = last.provider,
-		turns = bestSum.turns,
-		rate = last.rate,
-		decode_rate = last.decodeRate,
-		last_duration_ms = last.duration,
-		last_ttft_ms = last.ttft,
+		turns = sum.turns,
+		rate = timed.rate,
+		decode_rate = timed.decodeRate,
+		last_duration_ms = timed.duration,
+		last_ttft_ms = timed.ttft,
 		last_stop = last.stop,
-		last_ts = bestSum.lastTs,
-		history = bestSum.history,
+		last_ts = sum.lastTs,
+		history = sum.history,
 		tokens = {
-			total = bestSum.total,
-			input = bestSum.input,
-			output = bestSum.output,
-			cache_read = bestSum.cacheRead,
-			cache_write = bestSum.cacheWrite,
-			reasoning = bestSum.reasoning,
+			total = sum.total,
+			input = sum.input,
+			output = sum.output,
+			cache_read = sum.cacheRead,
+			cache_write = sum.cacheWrite,
+			reasoning = sum.reasoning,
 		},
 		last_tokens = {
 			total = last.total or 0,
@@ -257,8 +175,8 @@ local function collect(data: any)
 			cache_write = last.cacheWrite or 0,
 			reasoning = last.reasoning or 0,
 		},
-		cost = { total = bestSum.cost, last = last.cost or 0 },
-		cache_hit = cacheHit(bestSum.input, bestSum.cacheRead, bestSum.cacheWrite),
+		cost = { total = sum.cost, last = last.cost or 0 },
+		cache_hit = cacheHit(sum.input, sum.cacheRead, sum.cacheWrite),
 		last_cache_hit = cacheHit(last.input or 0, last.cacheRead or 0, last.cacheWrite or 0),
 		context = last.context,
 	}

@@ -1,12 +1,15 @@
 -- window.luau — theme-agnostic widget bar stats read from the focused pane's
 -- omp session by the host half (host.luau).
+--
+-- Only panes running omp show stats: "—" until the first finished reply, then
+-- that pane's own numbers, kept so switching back shows them at once.
 
 local POLL_MS = 3000
 local CARD_MAX = 200
+local BLANK = { text = "—", tone = "muted", title = "No finished omp reply yet" }
 
-local stats: any = nil
-local statsPane: number? = nil
-local inFlight = false
+-- Panes running omp: pane id -> { file = its session file, stats = last answer, busy = request sent }
+local omp: { [number]: any } = {}
 
 local function trim(s: string): string
 	if #s > CARD_MAX then
@@ -101,34 +104,23 @@ local function heading(text: string, right: string?): any
 	}
 end
 
-local function matches(pane: any): boolean
-	return stats ~= nil and type(pane) == "table" and pane.pane == statsPane
+local function entryFor(pane: any): any
+	return if type(pane) == "table" then omp[pane.pane] else nil
 end
 
-local function sessionPathFromPane(pane: any): string?
-	if type(pane) ~= "table" then
-		return nil
+-- Whether the pane's shell is running omp, which Tern may not have matched to a session file yet.
+local function runsOmp(pane: any): boolean
+	local line = if type(pane.running) == "table" then pane.running.line else nil
+	if type(line) ~= "string" then
+		return false
 	end
-	local lines = {
-		type(pane.running) == "table" and pane.running.line or nil,
-		type(pane.last) == "table" and pane.last.line or nil,
-	}
-	for _, line in lines do
-		if type(line) == "string" and line:find("omp", 1, true) then
-			local path = line:match("'([^']+%.jsonl)'") or line:match('"([^"]+%.jsonl)"')
-			if not path then
-				path = line:match("([%w_%.%-/\\:]+%.jsonl)")
-			end
-			if path and path ~= "" then
-				return path
-			end
-		end
-	end
-	return nil
+	local program = line:match('^[&%s]*"([^"]+)"') or line:match("^[&%s]*'([^']+)'") or line:match("^%s*(%S+)") or ""
+	local name = string.lower(program:match("[^/\\]+$") or "")
+	return name == "omp" or name == "omp.exe"
 end
 
-local function history(): { any }
-	return if stats and type(stats.history) == "table" then stats.history else {}
+local function history(stats: any): { any }
+	return if type(stats.history) == "table" then stats.history else {}
 end
 
 -- ── Widgets ───────────────────────────────────────────────────────────────
@@ -139,10 +131,15 @@ tern.chrome.widget("stream", {
 	icon = "bolt",
 	styles = { "graph", "text" },
 	render = function(pane)
-		if not (matches(pane) and type(stats.rate) == "number" and stats.rate > 0) then
+		local entry = entryFor(pane)
+		if not entry then
 			return nil
 		end
-		local hist = history()
+		local stats = entry.stats
+		if not (stats and type(stats.rate) == "number" and stats.rate > 0) then
+			return BLANK
+		end
+		local hist = history(stats)
 		local sum, count, peak = 0, 0, 0
 		for _, item in hist do
 			if type(item.rate) == "number" and item.rate > 0 then
@@ -216,12 +213,17 @@ tern.chrome.widget("tokens", {
 	icon = "hash",
 	styles = { "text" },
 	render = function(pane)
-		if not (matches(pane) and type(stats.tokens) == "table") then
+		local entry = entryFor(pane)
+		if not entry then
 			return nil
+		end
+		local stats = entry.stats
+		if not (stats and type(stats.tokens) == "table") then
+			return BLANK
 		end
 		local t = stats.tokens
 		local last = stats.last_tokens or {}
-		local hist = history()
+		local hist = history(stats)
 		local bars = {}
 		for _, item in hist do
 			if type(item.output) == "number" then
@@ -267,13 +269,18 @@ tern.chrome.widget("cost", {
 	icon = "tag",
 	styles = { "text" },
 	render = function(pane)
-		if not (matches(pane) and type(stats.cost) == "table") then
+		local entry = entryFor(pane)
+		if not entry then
 			return nil
+		end
+		local stats = entry.stats
+		if not (stats and type(stats.cost) == "table") then
+			return BLANK
 		end
 		local c = stats.cost
 		local turns = math.max(stats.turns or 1, 1)
 		local avg = (c.total or 0) / turns
-		local hist = history()
+		local hist = history(stats)
 		local bars = {}
 		for _, item in hist do
 			if type(item.cost) == "number" then
@@ -315,15 +322,20 @@ tern.chrome.widget("cache", {
 	icon = "database",
 	styles = { "ring", "bar", "text" },
 	render = function(pane)
-		if not (matches(pane) and type(stats.cache_hit) == "number") then
+		local entry = entryFor(pane)
+		if not entry then
 			return nil
+		end
+		local stats = entry.stats
+		if not (stats and type(stats.cache_hit) == "number") then
+			return BLANK
 		end
 		local t = stats.tokens or {}
 		local hit = stats.cache_hit
 		local lastHit = stats.last_cache_hit
 		local tone = if hit >= 0.8 then "ok" elseif hit < 0.4 then "warn" else nil
 		local lastTone = if type(lastHit) == "number" then (if lastHit >= 0.8 then "ok" elseif lastHit < 0.4 then "warn" else nil) else nil
-		local hist = history()
+		local hist = history(stats)
 		local bars = {}
 		for _, item in hist do
 			if type(item.cache_hit) == "number" then
@@ -366,12 +378,17 @@ tern.chrome.widget("context", {
 	icon = "layers",
 	styles = { "text" },
 	render = function(pane)
-		if not (matches(pane) and type(stats.context) == "number") then
+		local entry = entryFor(pane)
+		if not entry then
 			return nil
+		end
+		local stats = entry.stats
+		if not (stats and type(stats.context) == "number") then
+			return BLANK
 		end
 		local ctx = math.max(stats.context, 1)
 		local last = stats.last_tokens or {}
-		local hist = history()
+		local hist = history(stats)
 		local bars = {}
 		for _, item in hist do
 			if type(item.context) == "number" then
@@ -406,64 +423,68 @@ tern.chrome.widget("context", {
 
 -- ── Polling the host half ─────────────────────────────────────────────────
 
-local function apply(answer: any)
-	if type(answer) ~= "table" or not answer.ok or answer.none then
-		local had = stats ~= nil
-		stats = nil
-		statsPane = nil
-		return had
+-- Brings `omp` up to date with the open panes. Tern names the session file each omp writes, so a
+-- pane never shows another chat's numbers; a pane that starts another chat begins blank again.
+local function track(cx: any)
+	local files = {}
+	for _, agent in cx.agents:list() do
+		if agent.state ~= "exited" then
+			files[agent.pane] = agent.omp_session_file
+		end
 	end
-	stats = answer
-	return true
+	local now, changed = {}, false
+	for _, pane in cx.session:panes() do
+		local file = files[pane.pane]
+		if file or runsOmp(pane) then
+			local entry = omp[pane.pane]
+			if not entry or entry.file ~= file then
+				entry = { file = file }
+				changed = true
+			end
+			now[pane.pane] = entry
+		end
+	end
+	for id in omp do
+		changed = changed or now[id] == nil
+	end
+	omp = now
+	if changed then
+		tern.chrome.refresh()
+	end
 end
 
-local function pollOnce(cx: any)
-	if inFlight then
+local function poll(cx: any)
+	track(cx)
+	local id = cx.session:focused()
+	local entry = id and omp[id]
+	if not entry or not entry.file or entry.busy then
 		return
 	end
-	local cwd, path, paneId = "", nil, nil
-	local okPane = pcall(function()
-		local id = cx.session:focused()
-		local pane = id and cx.session:pane(id)
-		if type(pane) == "table" then
-			paneId = pane.pane or id
-			cwd = pane.cwd or ""
-			path = sessionPathFromPane(pane)
-		end
-	end)
-	if not okPane or paneId == nil then
-		if stats ~= nil then
-			stats = nil
-			statsPane = nil
-			tern.chrome.refresh()
-		end
-		return
-	end
-	inFlight = true
-	local sent = pcall(function()
-		cx.hosts:send(nil, { op = "stats", cwd = cwd, path = path }):next(function(answer: any, sendErr: string?)
-			inFlight = false
-			if sendErr then
-				if stats ~= nil then
-					stats = nil
-					statsPane = nil
-					tern.chrome.refresh()
-				end
-				return
+	entry.busy = true
+	local sent, err = pcall(function()
+		cx.hosts:send(nil, { op = "stats", path = entry.file }):next(function(answer: any, sendErr: string?)
+			entry.busy = false
+			-- A failed read keeps the last numbers; the next poll tries again.
+			if not sendErr and type(answer) == "table" and answer.ok and not answer.none then
+				entry.stats = answer
+				tern.chrome.refresh()
 			end
-			apply(answer)
-			statsPane = if stats then paneId else nil
-			tern.chrome.refresh()
 		end)
 	end)
 	if not sent then
-		inFlight = false
+		entry.busy = false
+		error(err)
 	end
 end
 
 local function tick(cx: any)
-	pollOnce(cx)
-	tern.timer(POLL_MS, tick)
+	tern.timer(POLL_MS, tick) -- first, so an error below does not end the polling
+	if cx then
+		poll(cx)
+	end
 end
 
 tern.timer(50, tick)
+tern.on("focus", function(_, cx)
+	poll(cx)
+end)

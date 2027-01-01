@@ -1,6 +1,6 @@
 # Vbz Tern RICE
 
-My Tern 1.0.8 setup: **Slateline** chrome + **Night Owl Black** palette + **JetBrains Mono Nerd Font** (terminal, code, UI) + **Noto Sans Thai** (chat sentences) + custom widget bar mods, including the `omp-stats` widget plugin.
+My Tern 1.0.8 setup: **Slateline** chrome + **Night Owl Black** palette + **JetBrains Mono Nerd Font** (terminal, code) + **Noto Sans Thai** (chat sentences, tabs, sidebar, widget bar) + custom widget bar mods, including the `omp-stats` widget plugin.
 
 **Quick install on Windows** (PowerShell; needs Tern and Python 3), theme, plugins, settings and fonts in one go:
 
@@ -17,22 +17,23 @@ Based on [illustriousdevelopment/tern-themes](https://github.com/illustriousdeve
 | Path | What it is |
 | --- | --- |
 | `themes/slateline.json` | Tern + omp theme palette — Slateline recolored to **Night Owl Black** (`#000000` editor, `#131313` chrome, `#a599e9`/`#7e57c2` accents, `#d6deeb`/`#8badc1` ink, Night Owl syntax + ANSI). |
-| `plugins/slateline/` | Slateline chrome plugin (Tern plugin). Includes the Night Owl Black CSS variables, `JetBrainsMono NFM` UI face, muted thinking blocks, dimmed tool/work rows, boxed final answers, and squarish chrome. |
+| `plugins/slateline/` | Slateline chrome plugin (Tern plugin). Includes the Night Owl Black CSS variables, `Noto Sans Thai` chat and UI text, `JetBrainsMono NFM` code, muted thinking blocks, dimmed tool/work rows, boxed final answers, and squarish chrome. |
 | `plugins/powerline/` | Powerline widgets plugin (Spotify, CPU, date, clock, host) with **Windows fixes** in `collect.py`: `strftime("%-d")` replaced by `now.day`, and CPU sampling via `GetSystemTimes` (no `/proc` or macOS APIs). |
-| `plugins/omp-stats/` | Custom widget plugin: reads the focused omp session JSONL (`~/.omp/agent/sessions`) and offers 5 widget-bar stats — `omp-stats/stream` (tok/s + sparkline), `tokens`, `cost`, `cache` (ring/bar cache hit), `context`. |
+| `plugins/omp-stats/` | Custom widget plugin: reads the focused tab's omp chat file and offers 5 widget-bar stats — `omp-stats/stream` (tok/s + sparkline), `tokens`, `cost`, `cache` (ring/bar cache hit), `context`. |
 | `plugins/recent-tabs/` | Recent tabs plugin 1.2.0 (upstream `b24deda`): the tab you work in for 2 seconds moves to the top of its session, below pinned tabs. **Pin or unpin tab**: `Ctrl+Alt+P` (`⌥⌘T` on macOS) or the command palette. Patched here because upstream's shortcut becomes `Win+Alt+T` on Windows, which the Game Bar uses. To turn it off: `tern plugin remove recent-tabs`. |
-| `settings/settings.json` | My Tern `settings.json` snapshot: `theme_dark: slateline`, 12px JetBrainsMono NFM, vertical tabs, widget bar order (Tern defaults + `omp-stats/*` + `powerline/*`). |
+| `settings/settings.json` | My Tern `settings.json` snapshot: `theme_dark: slateline`, 12px JetBrainsMono NFM terminal, 11px UI, vertical tabs, widget bar order (Tern defaults + `omp-stats/*` + `powerline/*`). |
 | `fonts/NotoSansThai/` | Noto Sans Thai, the chat sentence font (SIL Open Font License, see `OFL.txt` there). |
 | `install.ps1` / `install.sh` | Copy the theme and plugins into Tern's config folder and merge the settings preset, keeping a backup. `install.ps1` also installs the fonts. |
 
 ### Visual / behavior mods applied
 
 - **Palette**: Night Owl Black (from [thedavej/night-owl-black](https://github.com/thedavej/night-owl-black)).
-- **UI + terminal font**: `JetBrainsMono NFM` (Nerd Font Mono), 12px UI/terminal. `slateline.css` `--sl-face` puts it first; falls back to Berkeley Mono / system monospace if absent.
+- **UI font**: tabs, sidebar, Files panel and widget bar use `Noto Sans Thai`. Delete the `:is(#sidebar, #tabbar, #widgetbar, nav.ft)` rule in `slateline.css` to put them back in JetBrains Mono.
+- **Code + terminal font**: `JetBrainsMono NFM` (Nerd Font Mono), also for tool rows and the input box. `slateline.css` `--sl-face` puts it first; falls back to Berkeley Mono / system monospace if absent.
 - **Thinking blocks**: heavily muted near the black background so reasoning recedes behind the final answer — body `#1f242b`, header `#252b33` at 70% opacity; brighten on hover (`#546373` body, `#5f7e97` header).
 - **Tool-call / work rows**: `.sf-tool.sf-work > .sf-tool-head` and `.sf-work .sf-row` at `opacity: 0.58`, full opacity on hover or when expanded.
 - **Chat boxes** (exact Night Owl Black colors): final answers in `#011627` with a `#5f7e97` border, your messages in `#131313` with a `#3b3b3b` border. The answer box appears once the turn finishes; mid-turn messages stay unboxed.
-- **Chat sentence font**: `Noto Sans Thai`, falling back to `Segoe UI`; code, terminal and UI stay in JetBrains Mono. Change it with `--sl-read-face`, `--sl-read-ws` and `--sl-read-ls` in `slateline.css`, where the presets (including the previous JetBrains Mono look) are listed. Sentences use Medium 500 (`--sl-read-weight`), bold and headings SemiBold 600. `--sl-read-scale: 1.026` scales it to the same drawn letter height as JetBrains Mono.
+- **Chat sentence font**: `Noto Sans Thai`, falling back to `Segoe UI`; code and terminal stay in JetBrains Mono. Change it with `--sl-read-face`, `--sl-read-ws` and `--sl-read-ls` in `slateline.css`, where the presets (including the previous JetBrains Mono look) are listed. Sentences use Medium 500 (`--sl-read-weight`), bold and headings SemiBold 600. `--sl-read-scale: 1.026` scales it to the same drawn letter height as JetBrains Mono.
 - **Widget bar**: Tern defaults + `omp-stats/{context,stream,tokens,cost,cache}` + `powerline/{music,cpu,date,clock,host}` (order as in `settings/settings.json`).
 
 ## Requirements on a new machine
@@ -42,7 +43,7 @@ Based on [illustriousdevelopment/tern-themes](https://github.com/illustriousdeve
 3. **JetBrainsMono Nerd Font** (the Windows installer installs it; by hand on macOS/Linux) — family `JetBrainsMono NFM` / `JetBrainsMono Nerd Font`.
    Get it from [Nerd Fonts releases](https://github.com/ryanoasis/nerd-fonts/releases) (`JetBrainsMono.zip`), then install the TTF files. Without it, `slateline.css` falls back to Berkeley Mono or system monospace.
 4. **Noto Sans Thai** in Regular, Medium, SemiBold and Bold (the Windows installer installs it; on macOS/Linux install the files in `fonts/NotoSansThai/`). Without it, chat sentences use Segoe UI or the system sans-serif.
-5. `omp` (optional, for the `omp-stats` widgets): the plugin reads `~/.omp/agent/sessions/**/*.jsonl`. Without omp sessions the omp-stats widgets simply stay hidden.
+5. `omp` (optional, for the `omp-stats` widgets): the plugin reads the chat file of the omp running in the focused tab, wherever it is saved. In tabs without omp the omp-stats widgets stay hidden.
 
 ## Install
 
@@ -101,7 +102,7 @@ Tern config dir: `%APPDATA%\Tern` (Windows), `~/Library/Application Support/Tern
 
 ## Widget notes
 
-- `omp-stats` runs its `host.luau` on the session daemon and reads the focused pane's omp session JSONL (found via the pane's `omp … --resume <session>.jsonl` command line, else newest session matching the pane cwd under `~/.omp/agent/sessions` or `~/.omp/profiles/*/agent/sessions`). Stats are from completed assistant messages (tok/s, tokens, cost, cache hit, context).
+- `omp-stats` runs its `host.luau` on the session daemon and reads the chat file Tern reports for the focused tab, so custom `--session-dir` folders work too. Stats are from completed replies (tok/s, tokens, cost, cache hit, context) and show `—` until the first one. Each tab's last stats are remembered, so switching back shows them at once.
 - `powerline/music` is Spotify (macOS only); on Windows/Linux it renders nothing and takes no space — remove it with **Edit widgets…** if you prefer.
 - `powerline/kube` is intentionally omitted (requires `kubectl`).
 - `powerline` Windows adaptation: `collect.py` patched for Windows date formatting and CPU sampling.
