@@ -1,6 +1,7 @@
 # Apply the Vbz Tern RICE theme, plugins and settings to Tern on this machine.
 #   From a clone:  powershell -ExecutionPolicy Bypass -File .\install.ps1
 #   One command:   irm https://raw.githubusercontent.com/vvbzv/Vbz-Tern-RICE/main/install.ps1 | iex
+# It asks which sidebar to use; set $env:VBZ_SIDEBAR to recent-tabs or agent-deck to skip the question.
 param(
     [string]$TernConfig
 )
@@ -14,6 +15,24 @@ param(
 
     if (-not $config) { $config = $env:TERN_CONFIG_DIR }
     if (-not $config) { $config = Join-Path $env:APPDATA "Tern" }
+
+    # One sidebar plugin is installed and the other removed. The default is the one installed now.
+    $sidebars = @("recent-tabs", "agent-deck")
+    $sidebar = $env:VBZ_SIDEBAR
+    if (-not $sidebar) {
+        $sidebar = $sidebars[0]
+        if ((Test-Path (Join-Path $config "plugins\agent-deck")) -and -not (Test-Path (Join-Path $config "plugins\recent-tabs"))) {
+            $sidebar = $sidebars[1]
+        }
+        if (-not [Console]::IsInputRedirected) {
+            Write-Host "Which sidebar do you want?"
+            Write-Host "  1. recent-tabs  Tern's own tab list: pinned tabs, tabs that need you, then recent ones"
+            Write-Host "  2. agent-deck   An extra panel on the right that lists your AI agents by project"
+            do { $answer = (Read-Host "1 or 2 (Enter keeps $sidebar)").Trim() } until ($answer -in "", "1", "2")
+            if ($answer) { $sidebar = $sidebars[[int]$answer - 1] }
+        }
+    }
+    if ($sidebar -notin $sidebars) { throw "VBZ_SIDEBAR must be recent-tabs or agent-deck, not '$sidebar'" }
 
     # Fonts go in for the current user only, so no administrator rights are needed.
     $fontDir = Join-Path $env:LOCALAPPDATA "Microsoft\Windows\Fonts"
@@ -96,7 +115,11 @@ param(
 
         New-Item -ItemType Directory -Force -Path (Join-Path $config "themes") | Out-Null
         Copy-Item (Join-Path $root "themes\slateline.json") (Join-Path $config "themes\slateline.json") -Force
-        foreach ($plugin in @("slateline", "powerline", "omp-stats", "recent-tabs")) {
+        foreach ($plugin in $sidebars -ne $sidebar) {
+            $other = Join-Path $config "plugins\$plugin"
+            if (Test-Path $other) { Remove-Item $other -Recurse -Force }
+        }
+        foreach ($plugin in @("slateline", "powerline", "omp-stats", $sidebar)) {
             $dst = Join-Path $config "plugins\$plugin"
             New-Item -ItemType Directory -Force -Path $dst | Out-Null
             Copy-Item (Join-Path $root "plugins\$plugin\*") $dst -Recurse -Force
@@ -171,6 +194,6 @@ param(
 
     if (Get-Command tern -ErrorAction SilentlyContinue) { tern plugin reload }
 
-    Write-Host "Vbz Tern RICE installed into $config"
+    Write-Host "Vbz Tern RICE installed into $config (sidebar: $sidebar)"
     Write-Host "Restart Tern to apply everything."
 } $TernConfig $PSScriptRoot

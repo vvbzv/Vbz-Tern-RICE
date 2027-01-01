@@ -2,5 +2,5 @@ schema = 1
 id = "recent-tabs"
 name = "Recent tabs"
 version = "1.2.0"
-description = "Moves the tab you are working in to the top of its session, below the tabs you pinned, so the list reads most recently used first."
+description = "Keeps tabs in order of use: pinned tabs first, then tabs whose agent waits for your answer, then the most recently used."
 window = "window.luau"

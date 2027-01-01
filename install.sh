@@ -2,6 +2,7 @@
 # Apply the Vbz Tern RICE theme, plugins and settings to Tern on this machine.
 #   From a clone:  ./install.sh
 #   One command:   curl -fsSL https://raw.githubusercontent.com/vvbzv/Vbz-Tern-RICE/main/install.sh | bash
+# It asks which sidebar to use; set VBZ_SIDEBAR to recent-tabs or agent-deck to skip the question.
 set -euo pipefail
 
 temp=""
@@ -10,7 +11,7 @@ trap cleanup EXIT
 
 # A function, so bash has read the whole script before running it when piped from curl.
 main() {
-    local here="" config plugin
+    local here="" config plugin sidebar other answer
     command -v python3 >/dev/null || { echo "python3 is needed to merge settings.json" >&2; exit 1; }
 
     if [[ -n "${BASH_SOURCE[0]:-}" ]]; then
@@ -34,6 +35,31 @@ main() {
     else
         config="${XDG_CONFIG_HOME:-$HOME/.config}/tern"
     fi
+
+    # One sidebar plugin is installed and the other removed. The default is the one installed now.
+    sidebar="${VBZ_SIDEBAR:-}"
+    if [[ -z "$sidebar" ]]; then
+        sidebar=recent-tabs
+        if [[ -d "$config/plugins/agent-deck" && ! -d "$config/plugins/recent-tabs" ]]; then
+            sidebar=agent-deck
+        fi
+        # Piped from curl, standard input is this script: ask on the terminal itself.
+        if [[ -t 1 ]] && { : </dev/tty; } 2>/dev/null; then
+            echo "Which sidebar do you want?"
+            echo "  1. recent-tabs  Tern's own tab list: pinned tabs, tabs that need you, then recent ones"
+            echo "  2. agent-deck   An extra panel on the right that lists your AI agents by project"
+            read -r -p "1 or 2 (Enter keeps $sidebar): " answer </dev/tty || answer=""
+            case "$answer" in
+                1) sidebar=recent-tabs ;;
+                2) sidebar=agent-deck ;;
+            esac
+        fi
+    fi
+    case "$sidebar" in
+        recent-tabs) other=agent-deck ;;
+        agent-deck) other=recent-tabs ;;
+        *) echo "VBZ_SIDEBAR must be recent-tabs or agent-deck, not '$sidebar'" >&2; exit 1 ;;
+    esac
 
     # Merge the settings preset over any existing settings.json, keeping a backup. Runs first, so
     # an unreadable file stops the install with nothing changed.
@@ -61,7 +87,8 @@ PY
 
     mkdir -p "$config/themes"
     cp "$here/themes/slateline.json" "$config/themes/slateline.json"
-    for plugin in slateline powerline omp-stats recent-tabs; do
+    rm -rf "$config/plugins/$other"
+    for plugin in slateline powerline omp-stats "$sidebar"; do
         mkdir -p "$config/plugins/$plugin"
         cp -R "$here/plugins/$plugin/." "$config/plugins/$plugin/"
     done
@@ -76,7 +103,7 @@ PY
         tern plugin reload </dev/null || true
     fi
 
-    echo "Vbz Tern RICE installed into $config"
+    echo "Vbz Tern RICE installed into $config (sidebar: $sidebar)"
     echo "Restart Tern to apply everything."
     echo "Fonts to install by hand: JetBrainsMono Nerd Font, and Noto Sans Thai (fonts/NotoSansThai in the repo)."
 }

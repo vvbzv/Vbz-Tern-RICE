@@ -7,6 +7,9 @@
 -- right-click menu, "Pin tab" there pins the tab pressed. Dragging pinned tabs among themselves
 -- reorders the pins.
 --
+-- Tabs whose agent waits for an answer come right after the pins, longest wait first, and every
+-- waiting tab is marked (waiting.css). The tab in front is marked but not moved.
+--
 -- An unpinned tab moves only after it has held the focus for DWELL: stepping through tabs with
 -- Next tab would otherwise never get past the first unpinned one, since each step would reorder
 -- the list.
@@ -16,10 +19,14 @@ local GONE = 1500 -- ms a closed tab's pin outlives it: a closing window reports
 local visit = 0 -- counts tab changes; a timer acts only if no later change superseded it
 local current = nil -- the focused tab
 local home = {} -- pinned tab id → the session it was last seen in
+local waits = {} -- waiting tab id → { since = order it began in, raised = whether it was moved up }
+local began = 0 -- counts waits begun
 
 -- pins.css marks the pinned rows of the current session; PINS stands for how many there are.
 local mark = tern.fs.read(tern.plugin.dir .. "/pins.css")
-local marked = 0 -- how many rows the loaded sheet marks
+-- waiting.css marks one row; ROW stands for its place in the current session.
+local waiting_mark = tern.fs.read(tern.plugin.dir .. "/waiting.css")
+local marked = "" -- the sheet loaded
 
 -- Pinned tab ids, oldest pin first, in every session together: a session's pins are the ones
 -- among its tabs, in this order. Kept in the plugin's store, which every window shares.
@@ -32,15 +39,38 @@ local function keep(list: { number })
 	tern.kv.set("pins", if #list > 0 then list else nil)
 end
 
--- Puts each session's pinned tabs first, in pin order, and marks the current session's.
--- Returns each session's tab order afterwards and how many of its tabs are pinned.
-local function settle(cx): { [number]: { order: { number }, pinned: number } }
+-- Brings `waits` up to date with the agents that wait for an answer.
+local function track_waits(cx)
+	local focused = cx.session:focused()
+	local front = focused and cx.session:tab_of(focused)
+	local now = {}
+	for _, agent in cx.agents:list() do
+		local tab_id = agent.state == "waiting_input" and cx.session:tab_of(agent.pane)
+		if tab_id and not now[tab_id] then
+			local wait = waits[tab_id]
+			if not wait then
+				began += 1
+				wait = { since = began, raised = false }
+			end
+			-- Once moved up it stays there until answered, so going to it does not shift the list.
+			wait.raised = wait.raised or tab_id ~= front
+			now[tab_id] = wait
+		end
+	end
+	waits = now
+end
+
+-- Orders each session: pinned tabs in pin order, waiting tabs, then the others as they are, with
+-- the tab `first` leading those. Marks the current session's pinned and waiting tabs.
+-- Returns each session's tab order afterwards.
+local function settle(cx, first: number?): { [number]: { number } }
+	track_waits(cx)
 	local list = pins()
 	local rank = {}
 	for i, id in list do
 		rank[id] = i
 	end
-	local sessions, reordered, shown = {}, false, 0
+	local sessions, reordered, css = {}, false, ""
 	for _, session in cx.session:sessions() do
 		local order = table.clone(session.tabs)
 		local mine = {}
@@ -69,26 +99,52 @@ local function settle(cx): { [number]: { order: { number }, pinned: number } }
 			table.sort(mine, function(a, b)
 				return rank[a] < rank[b]
 			end)
-			for i, id in mine do
-				local at = table.find(order, id)
-				if at ~= i then
-					cx.layout:order_tab(id, i)
-					table.remove(order, at)
-					table.insert(order, i, id)
-				end
+		end
+
+		local raised, rest = {}, {}
+		for _, id in order do
+			if rank[id] then
+				continue
+			elseif waits[id] and waits[id].raised then
+				table.insert(raised, id)
+			elseif id == first then
+				table.insert(rest, 1, id)
+			else
+				table.insert(rest, id)
 			end
 		end
-		sessions[session.id] = { order = order, pinned = #mine }
+		table.sort(raised, function(a, b)
+			return waits[a].since < waits[b].since
+		end)
+		local wanted = table.clone(mine)
+		table.move(raised, 1, #raised, #wanted + 1, wanted)
+		table.move(rest, 1, #rest, #wanted + 1, wanted)
+		for i, id in wanted do
+			if order[i] ~= id then
+				cx.layout:order_tab(id, i)
+				table.remove(order, table.find(order, id))
+				table.insert(order, i, id)
+			end
+		end
+
+		sessions[session.id] = order
 		if session.current then
-			shown = #mine
+			if #mine > 0 then
+				css = mark:gsub("PINS", tostring(#mine))
+			end
+			for i, id in order do
+				if waits[id] then
+					css ..= waiting_mark:gsub("ROW", tostring(i))
+				end
+			end
 		end
 	end
 	if reordered then
 		keep(list)
 	end
-	if shown ~= marked then
-		marked = shown
-		tern.css("pins", if shown > 0 then (mark:gsub("PINS", tostring(shown))) else "")
+	if css ~= marked then
+		marked = css
+		tern.css("marks", css)
 	end
 	return sessions
 end
@@ -102,17 +158,10 @@ local function tab_info(cx, tab_id: number)
 	return nil
 end
 
--- Moves an unpinned tab that still holds the focus to the first place after its session's pins.
+-- Moves a tab that still holds the focus to the first place after the pinned and waiting ones.
 local function promote(tab_id: number, cx)
-	local sessions = settle(cx)
 	local tab = tab_info(cx, tab_id)
-	if not tab or tab.pane ~= cx.session:focused() or table.find(pins(), tab_id) then
-		return
-	end
-	local session = sessions[tab.session]
-	if session and (table.find(session.order, tab_id) or 0) > session.pinned + 1 then
-		cx.layout:order_tab(tab_id, session.pinned + 1)
-	end
+	settle(cx, if tab and tab.pane == cx.session:focused() then tab_id else nil)
 end
 
 -- Pins the tab, or unpins it when it is pinned.
@@ -131,7 +180,7 @@ local function toggle(tab_id: number, cx)
 		return
 	end
 	local tab = tab_info(cx, tab_id)
-	local place = tab and sessions[tab.session] and table.find(sessions[tab.session].order, tab_id)
+	local place = tab and sessions[tab.session] and table.find(sessions[tab.session], tab_id)
 	cx:toast("info", if place then `Pinned as tab {place}` else "Pinned")
 end
 
@@ -192,6 +241,10 @@ tern.on("focus", function(ev, cx)
 	end)
 end)
 
+tern.on("agent_state", function(_, cx)
+	settle(cx) -- an agent began or stopped waiting
+end)
+
 tern.on("tab_created", function(_, cx)
 	settle(cx) -- a tab opened beside a pinned one would push the later pins down
 end)
@@ -200,7 +253,11 @@ end)
 -- its connection takes its sessions out of the window) keeps it for when the session is back.
 tern.on("tab_closed", function(ev, _)
 	tern.timer(GONE, function(cx)
-		if not cx or tab_info(cx, ev.tab) then
+		if not cx then
+			return
+		end
+		settle(cx) -- the rows below it moved up, and the marks go by row
+		if tab_info(cx, ev.tab) then
 			return
 		end
 		local list = pins()

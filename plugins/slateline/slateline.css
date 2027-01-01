@@ -384,14 +384,22 @@ html.tn-themed[data-theme='dark'] #sidebar .nav-row .tn-dk-g {
     padding: 2.4px 0 0 1.4px;
 }
 
-/* Tabs, sidebar, Files panel and widget bar in a reading font; code, terminal, tool rows and the
+/* Tabs, sidebar, Files panel, widget bar and Agent Deck in a reading font; code, terminal, tool rows and the
    input box stay on the root --sl-face. The Nerd Font comes second for icons in tab titles.
    Delete this rule to put them back in JetBrains Mono. */
-html.tn-themed[data-theme='dark'] :is(#sidebar, #tabbar, #widgetbar, nav.ft) {
+html.tn-themed[data-theme='dark'] :is(#sidebar, #tabbar, #widgetbar, nav.ft, [data-role='agents.root']) {
     --sl-face: 'Noto Sans Thai', 'JetBrainsMono NFM', 'Segoe UI', sans-serif;
     --sans: var(--sl-face) !important;
     --mono: var(--sl-face) !important;
     font-family: var(--sl-face);
+}
+
+/* Agent Deck: the sidebar's background, and a waiting agent in the same orange as in recent-tabs. */
+html.tn-themed[data-theme='dark'] .tn-pane:has([data-role='agents.root']) > .tn-body {
+    background: var(--sl-card);
+}
+html.tn-themed[data-theme='dark'] [data-role='agents.root'] {
+    --warn: #f78c6c;
 }
 
 /* ── omp chat density ─────────────────────────────────────────────────────

@@ -1,0 +1,5 @@
+/* A tab whose agent waits for an answer. Not a manifest sheet: window.luau loads one copy per
+   waiting tab of the current session, with ROW replaced by the tab's place. */
+#sidebar .nav-group.g-sp-cur .nav-row:nth-of-type(ROW) :is(.lbl, .meta.keys .hint) {
+    color: #f78c6c;
+}

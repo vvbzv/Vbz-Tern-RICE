@@ -1,0 +1,749 @@
+/* The Agents sidebar: the head (a title row and the Live/Recent chips as in Tern's own panel heads, with the quota line
+   under them while a subscription quota is near or at its limit), then the Live view's zones (Needs you, Working,
+   Idle), each a head and its project groups, each a muted label and one 28px line per agent.
+   Only Tern's variables carry colors, radii and faces, so themes, light and dark, square and round, follow Tern.
+   Two text sizes (13px for names, 12px for labels, meta and numbers), two weights (400, 500), numbers in the mono
+   face with tabular figures, every space on a 4px grid. Hover marks are inset 1px lines, not fills, so that themes
+   with heavy --l1..--l3 tints stay readable. The accent marks only this tab's agent and keyboard focus.
+
+   A canvas opens in the terminal's mono face and takes no `font` option, so the root sets the UI face as Tern's sans
+   regions do, and machine strings stay mono. A canvas has no padding of its own: its edge, about 10px inside the
+   pane's rounded frame, clips, so rows span the canvas from edge to edge and keep their own 8px inside. */
+
+[data-role='agents.root'] {
+	font: 400 13px/20px var(--sans);
+	color: var(--t2);
+}
+
+[data-role='agents.root'] :is(.sf-t-mono, .sf-t-code, .sf-t-num, .sf-t-path, .sf-t-key) {
+	font-family: var(--tv-font, var(--mono));
+	font-size: 12px;
+}
+
+[data-role='agents.root'] :focus-visible {
+	outline: 1px solid var(--accent);
+	outline-offset: -1px;
+}
+
+/* The head: the title row and the Live/Recent chips stay at the top while the list scrolls. It has no fill of its own:
+   in Tern's own themes the pane behind the canvas is translucent, so any fill (even --panel) reads as a box inset from
+   the pane's edges. A strong blur of what is behind it keeps it the pane's own surface at rest, and turns the rows that
+   scroll under it into an even smear, so that their text does not show through. */
+[data-role='agents.chrome'] {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background: transparent;
+	-webkit-backdrop-filter: blur(24px);
+	backdrop-filter: blur(24px);
+}
+
+/* Each row of the head ends on its own hairline, as in Tern's panel heads; under a quota line the head closes with
+   its own. */
+[data-role='agents.chrome']:has([data-role='agents.quota']) {
+	box-shadow: inset 0 -1px 0 var(--l1);
+}
+
+/* The title row, with the values of Tern's Files panel head (`.ft-head`, `.ft-gl`, `.ft-name`, `.ft-hb`): 40px tall,
+   a 14px icon in the muted ink, the name at 13px weight 550, 7px between them, and a 26px hide button. The icon
+   stays 8px in, in line with the rows' icons. */
+[data-role='agents.root'] [data-role='agents.top'] {
+	height: 40px;
+	min-width: 0;
+	padding: 0 6px 0 8px;
+	box-shadow: inset 0 -1px 0 var(--l1);
+}
+
+[data-role='agents.top'] > [data-role='agents.icon'] {
+	margin-right: 7px;
+	color: var(--t3);
+}
+
+[data-role='agents.top'] > [data-role='agents.icon'] svg {
+	width: 14px;
+	height: 14px;
+}
+
+[data-role='agents.root'] [data-role='agents.heading'] {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--t1);
+}
+
+/* The chip strip, with the values of Tern's Files panel tabs (`.ft-tabs`, `.ft-t`): 30px tall, 28 by 22px chips 2px
+   apart, a 14px icon in the muted ink. */
+[data-role='agents.root'] [data-role='agents.views'] {
+	height: 30px;
+	gap: 2px;
+	padding: 0 2px;
+	box-shadow: inset 0 -1px 0 var(--l1);
+}
+
+/* The hide button and the chips are icon squares in the muted ink, brighter over the hover fill. Tern's buttons
+   shrink while pressed and spring back past their size; Tern's own panel chips do not, so neither do these. */
+[data-role='agents.root'] :is([data-role='agents.hide'], [data-role='agents.view'], [data-role='agents.view.on']) {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 26px;
+	min-width: 26px;
+	height: 26px;
+	padding: 0;
+	line-height: 1;
+	border-radius: var(--r-chip);
+	color: var(--t3);
+	transition:
+		background 0.15s var(--ease),
+		color 0.15s var(--ease);
+}
+
+[data-role='agents.root'] :is([data-role='agents.hide'], [data-role='agents.view'], [data-role='agents.view.on']):active {
+	transform: none;
+}
+
+[data-role='agents.root'] :is([data-role='agents.view'], [data-role='agents.view.on']) {
+	width: 28px;
+	min-width: 28px;
+	height: 22px;
+}
+
+/* Tern's small buttons draw a 12px icon (`.sf-button[data-size='sm'] .sf-btn-ic .ico`); these take the Files
+   panel's sizes, so the selectors repeat `[data-size]` to win over it. */
+[data-role='agents.root'] :is([data-role='agents.view'], [data-role='agents.view.on'])[data-size] :is(.sf-btn-ic, .sf-btn-ic .ico) {
+	width: 14px;
+	height: 14px;
+}
+
+[data-role='agents.root'] [data-role='agents.hide'][data-size] :is(.sf-btn-ic, .sf-btn-ic .ico) {
+	width: 16px;
+	height: 16px;
+}
+
+[data-role='agents.root'] :is([data-role='agents.hide'], [data-role='agents.view']):hover {
+	color: var(--t1);
+	background: var(--l1);
+}
+
+/* The shown chip: Tern's filled chip, the same fill while hovered or pressed. */
+[data-role='agents.root'] [data-role='agents.view.on'],
+[data-role='agents.root'] [data-role='agents.view.on']:is(:hover, :active) {
+	color: var(--t1);
+	background: var(--l2);
+}
+
+/* The keyboard focus ring of Tern's panel chips. */
+[data-role='agents.root'] :is([data-role='agents.hide'], [data-role='agents.view'], [data-role='agents.view.on']):focus-visible {
+	outline: none;
+	box-shadow:
+		0 0 0 1px var(--accent),
+		0 0 0 4px rgb(from var(--accent) r g b / 18%);
+}
+
+/* The waiting mark 4px after the Live chip, the number of Needs you cards 4px after the mark, and 8px after the
+   number to the Recent chip. */
+[data-role='agents.views'] > [data-role='agents.square.waiting'] {
+	margin: 0 0 0 4px;
+}
+
+[data-role='agents.views'] > [data-role='agents.needs'] {
+	margin: 0 8px 0 4px;
+	font: 400 12px/16px var(--tv-font, var(--mono));
+	font-variant-numeric: tabular-nums;
+	color: var(--t2);
+}
+
+/* The quota line under the chips: a warning or error square, the worst quota, "+N" for the others. It sits between
+   the strip's hairline and the head's. The row sits 1px high (3px above, 5px below): an offset measured live, so that
+   the visible gaps above and below the text match (about 10px each). */
+[data-role='agents.root'] [data-role='agents.quota'] {
+	height: 24px;
+	gap: 8px;
+	margin: 3px 0 5px;
+	padding: 0 8px;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	color: var(--t2);
+}
+
+/* The reset takes only the room left after the rest of the line, so it is cut first; the tooltip keeps it whole. Its
+   negative margin takes the 8px gap down to one space, as the ` · ` separators inside the line. */
+[data-role='agents.quota'] [data-role='agents.detail'] {
+	margin-left: -4px;
+	color: inherit;
+}
+
+[data-role='agents.body'] {
+	padding-bottom: 8px;
+}
+
+/* A calm line while no agent runs. */
+[data-role='agents.calm'] {
+	padding: 16px;
+	font-size: 12px;
+	line-height: 16px;
+	color: var(--t3);
+}
+
+/* Zones: 16px above the head, 8px below the last row; one hairline between two zones. */
+[data-role='agents.zone'] {
+	padding: 16px 0 8px;
+}
+
+[data-role='agents.zone'] + [data-role='agents.zone'] {
+	box-shadow: inset 0 1px 0 var(--l2);
+}
+
+/* Every list row, by role `agents.<kind>.<depth>`: one line, cut at the right end, with 8px inside. */
+[data-role='agents.root']
+	:is(
+		[data-role^='agents.item.'],
+		[data-role^='agents.on.'],
+		[data-role^='agents.head.'],
+		[data-role^='agents.label.'],
+		[data-role^='agents.fold.'],
+		[data-role^='agents.info.']
+	) {
+	position: relative;
+	height: 28px;
+	min-width: 0;
+	gap: 8px;
+	padding: 0 8px;
+	border-radius: var(--r-chip);
+	white-space: nowrap;
+	transition:
+		box-shadow 0.15s var(--ease),
+		color 0.15s var(--ease);
+}
+
+/* A zone's head: its square, its name in sentence case and its neutral status at the right end. */
+[data-role='agents.root'] [data-role^='agents.head.'] {
+	height: 24px;
+	margin-bottom: 8px;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--t2);
+}
+
+/* A project's label: muted, with a light rule to the right edge, closer to its rows than to the group above. */
+[data-role='agents.root'] [data-role^='agents.label.'] {
+	position: relative;
+	height: 24px;
+	font-size: 12px;
+	color: var(--t3);
+}
+
+[data-role='agents.root'] [data-role^='agents.label.'] [data-role='agents.name'] {
+	flex: 0 1 auto;
+}
+
+[data-role='agents.root'] [data-role='agents.rule'] {
+	flex: 1 1 16px;
+	min-width: 16px;
+	height: 1px;
+	min-height: 0;
+	margin: 0;
+	border: 0;
+	background: var(--l1);
+}
+
+/* The label's `+` floats over the right end of the rule. Its box stays inside the row: its right edge is on the right
+   edge of the row numbers (the row's padding). While the `+` shows, the rule stops short of it. */
+[data-role='agents.root'] [data-role^='agents.label.'] > [data-role='agents.hover'] {
+	position: absolute;
+	top: 0;
+	right: 8px;
+	margin-right: 0;
+}
+
+[data-role='agents.root'] [data-role^='agents.label.']:is(:hover, :focus-within) [data-role='agents.rule'] {
+	margin-right: 28px;
+}
+
+[data-role='agents.root'] [data-role='agents.rule'] > *,
+[data-role='agents.root'] [data-role='agents.rule']::before,
+[data-role='agents.root'] [data-role='agents.rule']::after {
+	display: none;
+}
+
+[data-role='agents.project'] + :is([data-role='agents.project'], [data-role^='agents.fold.']),
+[data-role='agents.older'] {
+	margin-top: 12px;
+}
+
+/* A row below an agent (a subagent line, a deeper or incomplete line): 24px,
+   12px text. Depth 1 starts under the agent's title; each level down is 16px further in. */
+[data-role='agents.root'] :is([data-role^='agents.item.'], [data-role^='agents.on.'], [data-role^='agents.info.']):not([data-role$='.0']) {
+	height: 24px;
+	padding-left: 32px;
+	font-size: 12px;
+	color: var(--t2);
+}
+
+[data-role='agents.root'] [data-role$='.2']:is([data-role^='agents.item.'], [data-role^='agents.on.'], [data-role^='agents.info.']) {
+	padding-left: 48px;
+}
+
+[data-role='agents.root'] [data-role$='.3']:is([data-role^='agents.item.'], [data-role^='agents.on.'], [data-role^='agents.info.']) {
+	padding-left: 64px;
+}
+
+[data-role='agents.root'] [data-role$='.4']:is([data-role^='agents.item.'], [data-role^='agents.on.'], [data-role^='agents.info.']) {
+	padding-left: 80px;
+}
+
+[data-role='agents.root'] [data-role$='.5']:is([data-role^='agents.item.'], [data-role^='agents.on.'], [data-role^='agents.info.']) {
+	padding-left: 96px;
+}
+
+[data-role='agents.root'] [data-role$='.6']:is([data-role^='agents.item.'], [data-role^='agents.on.'], [data-role^='agents.info.']) {
+	padding-left: 112px;
+}
+
+[data-role='agents.root'] [data-role$='.7']:is([data-role^='agents.item.'], [data-role^='agents.on.'], [data-role^='agents.info.']) {
+	padding-left: 128px;
+}
+
+[data-role='agents.root'] [data-role$='.8']:is([data-role^='agents.item.'], [data-role^='agents.on.'], [data-role^='agents.info.']) {
+	padding-left: 144px;
+}
+
+[data-role='agents.root'] [data-role$='.9']:is([data-role^='agents.item.'], [data-role^='agents.on.'], [data-role^='agents.info.']) {
+	padding-left: 160px;
+}
+
+/* Hover: an inset hairline, and the text at full strength. */
+[data-role='agents.root']
+	:is(
+		[data-role^='agents.item.'],
+		[data-role^='agents.on.'],
+		[data-role^='agents.fold.']
+	):hover {
+	box-shadow: inset 0 0 0 1px var(--l2);
+	color: var(--t1);
+}
+
+/* This tab's agent: a light accent fill with a 2px accent bar at the left, around the agent's block (its row and its
+   subagent lines), or around the closed Older than a day line while the agent sits under it. */
+[data-role='agents.root'] [data-role='agents.mine'] {
+	border-radius: var(--r-chip);
+	background: rgb(from var(--accent) r g b / 10%);
+	box-shadow: inset 2px 0 0 var(--accent);
+}
+
+[data-role='agents.root'] [data-role='agents.mine'] > :is([data-role^='agents.on.'], [data-role^='agents.item.']) {
+	background: transparent;
+	box-shadow: none;
+}
+
+[data-role='agents.root'] [data-role='agents.mine'] > :is([data-role^='agents.on.'], [data-role^='agents.item.']):hover {
+	box-shadow: inset 0 0 0 1px var(--l2);
+}
+
+[data-role='agents.root'] [data-role='agents.mine'] > :is([data-role='agents.on.0'], [data-role='agents.item.0']) [data-role='agents.name'] {
+	font-weight: 500;
+}
+
+/* The subagent that omp shows in its pane. */
+[data-role='agents.root'] [data-role^='agents.on.']:not([data-role='agents.on.0']) {
+	color: var(--t1);
+	box-shadow: inset 0 0 0 1px var(--l2);
+}
+
+/* Row parts. Names are cut with an ellipsis here rather than by Tern's `truncate`, which would give the cut text a
+   tooltip of its own under the hover card. The root prefix outranks Tern's word wrap of a text node. */
+[data-role='agents.root'] :is([data-role='agents.name'], [data-role='agents.detail']) {
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+/* An agent's block, and each row in a project or a block, takes the full width of the pane. Tern sizes a column's
+   child to its content, so without this a long name pushes its row past the right edge, and no ellipsis or wrap
+   shows. A deeper row's indent is padding, so the full width keeps it inside the pane. */
+[data-role='agents.root'] [data-role='agents.project'] > *,
+[data-role='agents.root']
+	[data-role='agents.project']
+	> *
+	> :is([data-role^='agents.item.'], [data-role^='agents.on.'], [data-role^='agents.fold.'], [data-role^='agents.info.']) {
+	width: 100%;
+}
+
+/* An agent's own row (depth 0) shows its name on up to two lines, cut with an ellipsis at the end of the second; its
+   icon and time stay on the first line. A subagent line stays on one line. */
+[data-role='agents.root'] :is([data-role='agents.item.0'], [data-role='agents.on.0']) {
+	align-items: flex-start;
+	height: auto;
+	min-height: 28px;
+	padding-top: 6px;
+	padding-bottom: 6px;
+}
+
+[data-role='agents.root'] :is([data-role='agents.item.0'], [data-role='agents.on.0']) > [data-role='agents.name'] {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-height: 16px;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+/* In a top-aligned row, the 28px chevron and the 24px resume icon would set the row height and give a one-line name
+   the height of two lines. Negative block margins keep them on the 16px first line, so that the name sets the
+   height; their click boxes still cover the full first-line slot. */
+[data-role='agents.root'] :is([data-role='agents.item.0'], [data-role='agents.on.0']) > [data-role^='agents.toggle.'] {
+	margin-block: -6px;
+}
+
+[data-role='agents.root'] :is([data-role='agents.item.0'], [data-role='agents.on.0']) > [data-role='agents.hover'] {
+	margin-block: -4px;
+}
+
+[data-role='agents.root'] :is([data-role^='agents.item.0'], [data-role^='agents.on.0']) [data-role='agents.name'] {
+	color: var(--t1);
+}
+
+[data-role='agents.detail'] {
+	color: var(--t3);
+}
+
+/* An idle agent's title is a step quieter, a stopped one's two; the pointer brings either to full strength. */
+[data-role='agents.root'] [data-role='agents.item.0']:has(> [data-role='agents.glyph.idle']) [data-role='agents.name'] {
+	color: var(--t2);
+}
+
+[data-role='agents.root'] [data-role='agents.item.0']:has(> [data-role='agents.glyph.stopped']) [data-role='agents.name'] {
+	color: var(--t3);
+}
+
+[data-role='agents.root'] [data-role='agents.item.0']:hover [data-role='agents.name'] {
+	color: var(--t1);
+}
+
+/* The title icon (omp's glyph, or Tern's agent icon) in a 16px box. Tern cuts a text node that is wider than its box
+   to `…`, and a color emoji (omp's 🦁 for example) is wider than 16px at the row's font size: 12px makes it fit. */
+[data-role^='agents.glyph.'] {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 16px;
+	height: 16px;
+	font-size: 12px;
+	line-height: 16px;
+	color: var(--t3);
+}
+
+:is([data-role='agents.icon'], [data-role^='agents.glyph.']) svg {
+	width: 14px;
+	height: 14px;
+}
+
+[data-role='agents.icon'] {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 16px;
+	height: 16px;
+}
+
+/* The chevron of Older than a day and of Earlier. */
+[data-role='agents.chev'] {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 16px;
+	height: 16px;
+	color: var(--t3);
+}
+
+[data-role='agents.chev'] svg {
+	width: 12px;
+	height: 12px;
+}
+
+/* A zone head's or a subagent line's square: the text node's glyph is hidden, and the box is the square. */
+[data-role^='agents.square.'] {
+	flex: none;
+	width: 6px;
+	height: 6px;
+	margin: 0 1px;
+	overflow: hidden;
+	font-size: 0;
+	line-height: 0;
+	background: var(--t4);
+}
+
+/* Each state's color, by the state at the end of the role of its title icon (`agents.glyph.<state>`) or square
+   (`agents.square.<state>`). States take Tern's state tokens, not its tones: working and running --live, waiting
+   --warn, done --ok, failed --bad; idle and stopped stay neutral. */
+[data-role='agents.glyph.working'] {
+	color: var(--live);
+}
+
+[data-role='agents.glyph.waiting'] {
+	color: var(--warn);
+}
+
+[data-role='agents.glyph.idle'] {
+	color: var(--t3);
+}
+
+[data-role='agents.glyph.done'] {
+	color: var(--ok);
+}
+
+[data-role='agents.glyph.failed'] {
+	color: var(--bad);
+}
+
+[data-role='agents.glyph.stopped'] {
+	color: var(--t4);
+}
+
+:is([data-role='agents.square.working'], [data-role='agents.square.running']) {
+	background: var(--live);
+}
+
+[data-role='agents.square.waiting'] {
+	background: var(--warn);
+}
+
+[data-role='agents.square.done'] {
+	background: var(--ok);
+}
+
+[data-role='agents.square.failed'] {
+	background: var(--bad);
+}
+
+[data-role='agents.square.stopped'] {
+	background: var(--t4);
+}
+
+:is([data-role='agents.square.idle'], [data-role='agents.square.frozen']) {
+	background: transparent;
+	box-shadow: inset 0 0 0 1px var(--t3);
+}
+
+/* The subagent strip after an agent's title, while the lines are folded: one 3×12 bar in the working color per
+   running subagent, then "+N"; with none running, a neutral "N subagents" for the ones that wait or are queued. It
+   only shows the counts: the chevron in the time slot shows the lines. The strip's line height is 0, so that its box
+   has no strut; each text in it sets its own 16px line, centered in the 20px strip as the bars are. */
+[data-role='agents.root'] :is([data-role='agents.strip'], [data-role='agents.tally']) {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	height: 20px;
+	font: 400 11px/0 var(--tv-font, var(--mono));
+	font-variant-numeric: tabular-nums;
+	color: var(--t3);
+}
+
+[data-role='agents.root'] :is([data-role='agents.strip'], [data-role='agents.tally']) > :not([data-role^='agents.bar.']) {
+	flex: none;
+	line-height: 16px;
+}
+
+/* The chevron that shows or hides the subagent lines, in the row's time slot at the right end. It stays in the row's
+   flow, with no absolute position and no opacity, because Tern's canvas gives no click to the chevron when it sits
+   over the time that way. At rest it takes no width but stays focusable; on row hover or focus it takes the place of
+   the time. At rest, a negative left margin cancels the row's 8px gap before it, so that the time of a row with a
+   chevron ends on the same right edge as the time of a row without one. */
+[data-role='agents.root'] [data-role^='agents.toggle.'] {
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 0;
+	margin-left: -8px;
+	/* The full 28px row height, so that a click anywhere in the time slot hits it (a 20px box missed clicks near the
+	   row's top and bottom live); the glyph stays centered. */
+	height: 28px;
+	padding: 0;
+	overflow: hidden;
+	border-radius: var(--r-chip);
+	cursor: pointer;
+	color: var(--t3);
+}
+
+[data-role='agents.root'] [data-role^='agents.toggle.']:hover {
+	color: var(--t1);
+}
+
+[data-role='agents.root'] [data-role^='agents.toggle.'] [data-role='agents.chev'] {
+	color: inherit;
+}
+
+[data-role='agents.root'] :is([data-role^='agents.item.'], [data-role^='agents.on.']):is(:hover, :focus-within) > [data-role^='agents.toggle.'] {
+	width: 24px;
+	margin-left: auto;
+}
+
+[data-role='agents.root'] :is([data-role^='agents.item.'], [data-role^='agents.on.']):is(:hover, :focus-within):has(> [data-role^='agents.toggle.']) [data-role='agents.time'] {
+	display: none;
+}
+
+/* A bar is an element with no text: its box is fixed, and no font or line height changes its size or place. */
+[data-role='agents.bar.running'] {
+	flex: none;
+	display: block;
+	width: 3px;
+	height: 12px;
+	background: var(--live);
+}
+
+[data-role='agents.more'] {
+	margin-left: 2px;
+}
+
+/* The one loop: a working agent's title icon fades slowly. */
+[data-role='agents.glyph.working'] {
+	animation: agents-breathe 3s ease-in-out infinite;
+}
+
+@keyframes agents-breathe {
+	50% {
+		opacity: 0.45;
+	}
+}
+
+/* A row's time and the zone and crew counts: neutral mono figures at the right end. */
+:is([data-role='agents.time'], [data-role='agents.meta']) {
+	flex: none;
+	margin-left: auto;
+	font: 400 12px/16px var(--tv-font, var(--mono));
+	font-variant-numeric: tabular-nums;
+	color: var(--t3);
+}
+
+/* A Needs you card: a neutral hairline card with no fill; the waiting color is only on its title icon and its wait
+   time. The whole card takes the click. The card and its lines take the zone's full width (less its margins), as an
+   agent's block does, so that a long title is cut inside the card. */
+[data-role='agents.root'] [data-role='agents.card'] {
+	width: calc(100% - 16px);
+	margin: 0 8px 8px;
+	padding: 8px;
+	gap: 4px;
+	border-radius: var(--r-card);
+	box-shadow: inset 0 0 0 1px var(--l2);
+	cursor: pointer;
+}
+
+[data-role='agents.root'] [data-role='agents.card'] > * {
+	width: 100%;
+}
+
+[data-role='agents.root'] [data-role='agents.card']:hover {
+	box-shadow: inset 0 0 0 1px var(--t4);
+}
+
+[data-role='agents.card'] [data-role='agents.name'] {
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--t1);
+}
+
+[data-role='agents.time.waiting'] {
+	flex: none;
+	margin-left: auto;
+	font: 400 12px/16px var(--tv-font, var(--mono));
+	font-variant-numeric: tabular-nums;
+	color: var(--warn);
+}
+
+[data-role='agents.question'] {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	color: var(--t2);
+}
+
+[data-role='agents.footer'] {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-size: 11px;
+	color: var(--t3);
+}
+
+/* The controls that show while the pointer is on their row: the `+` of a project label, and a stopped agent's or a
+   closed session's resume icon, which takes the place of its time. */
+[data-role='agents.root'] button[data-role='agents.hover'],
+[data-role='agents.root'] [data-role='agents.hover'] {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 24px;
+	min-width: 24px;
+	height: 24px;
+	margin-right: -4px;
+	padding: 0;
+	border-radius: var(--r-chip);
+	background: transparent;
+	color: var(--t3);
+}
+
+[data-role='agents.root'] [data-role='agents.hover']:hover {
+	box-shadow: inset 0 0 0 1px var(--l2);
+	color: var(--t1);
+}
+
+[data-role='agents.hover'] {
+	opacity: 0;
+	transition:
+		opacity 0.15s var(--ease),
+		color 0.15s var(--ease),
+		box-shadow 0.15s var(--ease);
+}
+
+[data-role^='agents.label.']:is(:hover, :focus-within) [data-role='agents.hover'],
+[data-role='agents.hover']:focus-visible {
+	opacity: 1;
+}
+
+[data-role='agents.root'] [data-role='agents.item.0']:has(> [data-role='agents.glyph.stopped']) [data-role='agents.hover'] {
+	display: none;
+	opacity: 1;
+	color: var(--t2);
+}
+
+[data-role='agents.root'] [data-role='agents.item.0']:has(> [data-role='agents.glyph.stopped']):hover [data-role='agents.time'] {
+	display: none;
+}
+
+[data-role='agents.root'] [data-role='agents.item.0']:has(> [data-role='agents.glyph.stopped']):hover [data-role='agents.hover'] {
+	display: grid;
+}
+
+/* Older than a day and Earlier: quiet 12px lines. */
+[data-role='agents.root'] [data-role^='agents.fold.'] {
+	font-size: 12px;
+	color: var(--t3);
+}
+
+/* No motion under the system's reduced motion, Tern's own Reduce motion setting (`.sf-still`) or while the pane is
+   hidden (`.sf-paused`). */
+@media (prefers-reduced-motion: reduce) {
+	[data-role='agents.root'] *,
+	[data-role='agents.root'] *::before {
+		transition: none;
+		animation: none;
+	}
+}
+
+.sf-still [data-role='agents.root'] *,
+.sf-still [data-role='agents.root'] *::before {
+	transition: none;
+	animation: none;
+}
+
+.sf-paused [data-role='agents.root'] * {
+	animation-play-state: paused;
+}
