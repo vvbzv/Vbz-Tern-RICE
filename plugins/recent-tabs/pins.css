@@ -1,0 +1,12 @@
+/* The current session's pinned tabs in the side tab list. Not a manifest sheet: window.luau
+   reads this file and loads it with every PINS replaced by the number of pinned tabs, or loads
+   nothing when there are none. */
+
+/* Their ⌘-number never changes: show it in the accent colour. */
+#sidebar .nav-group.g-sp-cur .nav-row:nth-of-type(-n + PINS) .meta.keys .hint {
+    color: var(--accent);
+}
+/* A gap sets the pinned tabs apart from the recently used ones below. */
+#sidebar .nav-group.g-sp-cur .nav-row:nth-of-type(PINS) {
+    margin-bottom: 9px;
+}

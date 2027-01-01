@@ -96,7 +96,7 @@ param(
 
         New-Item -ItemType Directory -Force -Path (Join-Path $config "themes") | Out-Null
         Copy-Item (Join-Path $root "themes\slateline.json") (Join-Path $config "themes\slateline.json") -Force
-        foreach ($plugin in @("slateline", "powerline", "omp-stats")) {
+        foreach ($plugin in @("slateline", "powerline", "omp-stats", "recent-tabs")) {
             $dst = Join-Path $config "plugins\$plugin"
             New-Item -ItemType Directory -Force -Path $dst | Out-Null
             Copy-Item (Join-Path $root "plugins\$plugin\*") $dst -Recurse -Force

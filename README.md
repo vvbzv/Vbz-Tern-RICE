@@ -20,6 +20,7 @@ Based on [illustriousdevelopment/tern-themes](https://github.com/illustriousdeve
 | `plugins/slateline/` | Slateline chrome plugin (Tern plugin). Includes the Night Owl Black CSS variables, `JetBrainsMono NFM` UI face, muted thinking blocks, dimmed tool/work rows, boxed final answers, and squarish chrome. |
 | `plugins/powerline/` | Powerline widgets plugin (Spotify, CPU, date, clock, host) with **Windows fixes** in `collect.py`: `strftime("%-d")` replaced by `now.day`, and CPU sampling via `GetSystemTimes` (no `/proc` or macOS APIs). |
 | `plugins/omp-stats/` | Custom widget plugin: reads the focused omp session JSONL (`~/.omp/agent/sessions`) and offers 5 widget-bar stats — `omp-stats/stream` (tok/s + sparkline), `tokens`, `cost`, `cache` (ring/bar cache hit), `context`. |
+| `plugins/recent-tabs/` | Recent tabs plugin 1.2.0 (upstream `b24deda`): the tab you work in for 2 seconds moves to the top of its session, below pinned tabs. **Pin or unpin tab**: `Ctrl+Alt+P` (`⌥⌘T` on macOS) or the command palette. Patched here because upstream's shortcut becomes `Win+Alt+T` on Windows, which the Game Bar uses. To turn it off: `tern plugin remove recent-tabs`. |
 | `settings/settings.json` | My Tern `settings.json` snapshot: `theme_dark: slateline`, 12px JetBrainsMono NFM, vertical tabs, widget bar order (Tern defaults + `omp-stats/*` + `powerline/*`). |
 | `fonts/NotoSansThai/` | Noto Sans Thai, the chat sentence font (SIL Open Font License, see `OFL.txt` there). |
 | `install.ps1` / `install.sh` | Copy the theme and plugins into Tern's config folder and merge the settings preset, keeping a backup. `install.ps1` also installs the fonts. |
@@ -71,6 +72,7 @@ Leaves your colors and settings alone. Add `--force` to update an installed copy
 tern plugin install github.com/vvbzv/Vbz-Tern-RICE/plugins/slateline
 tern plugin install github.com/vvbzv/Vbz-Tern-RICE/plugins/powerline
 tern plugin install github.com/vvbzv/Vbz-Tern-RICE/plugins/omp-stats
+tern plugin install github.com/vvbzv/Vbz-Tern-RICE/plugins/recent-tabs
 ```
 
 ### From a clone
@@ -90,6 +92,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1   # Windows
 | `plugins/slateline/*` | `plugins/slateline/*` |
 | `plugins/powerline/*` | `plugins/powerline/*` |
 | `plugins/omp-stats/*` | `plugins/omp-stats/*` |
+| `plugins/recent-tabs/*` | `plugins/recent-tabs/*` |
 | `settings/settings.json` keys | merge into `settings.json` |
 
 Then install the fonts: the files in `fonts/NotoSansThai/`, and JetBrainsMono Nerd Font (see [Requirements](#requirements-on-a-new-machine)).
@@ -106,7 +109,7 @@ Tern config dir: `%APPDATA%\Tern` (Windows), `~/Library/Application Support/Tern
 
 ## Credits / license
 
-- [illustriousdevelopment/tern-themes](https://github.com/illustriousdevelopment/tern-themes) — Slateline chrome, palette format, powerline widgets (MIT, see `LICENSE`).
+- [illustriousdevelopment/tern-themes](https://github.com/illustriousdevelopment/tern-themes) — Slateline chrome, palette format, powerline widgets, recent-tabs (MIT, see `LICENSE`).
 - [thedavej/night-owl-black](https://github.com/thedavej/night-owl-black) — Night Owl Black colors.
 - [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts) — JetBrainsMono Nerd Font.
 - [notofonts/thai](https://github.com/notofonts/thai) — Noto Sans Thai (SIL Open Font License 1.1, see `fonts/NotoSansThai/OFL.txt`).

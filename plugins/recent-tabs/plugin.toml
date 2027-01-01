@@ -1,0 +1,6 @@
+schema = 1
+id = "recent-tabs"
+name = "Recent tabs"
+version = "1.2.0"
+description = "Moves the tab you are working in to the top of its session, below the tabs you pinned, so the list reads most recently used first."
+window = "window.luau"
