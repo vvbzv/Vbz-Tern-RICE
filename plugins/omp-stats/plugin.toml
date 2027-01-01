@@ -1,7 +1,7 @@
 schema = 1
 id = "omp-stats"
 name = "omp stats"
-version = "0.2.0"
+version = "0.3.0"
 description = "Widget bar stats from omp sessions: tok/s, tokens, cost, cache hit and context."
 host = "host.luau"
 window = "window.luau"

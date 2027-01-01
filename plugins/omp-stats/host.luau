@@ -139,11 +139,52 @@ local function readSummary(path: string)
 	return sum
 end
 
+-- A subagent's file is read again after 1 request, then 2, 4 and so on while it stays the same: most are
+-- finished, and a read takes the whole file.
+local MAX_WAIT = 16
+local subs = {} -- path -> { cost = number, len = number, wait = number, left = number }
+
+local function subCost(path: string): number
+	local known = subs[path]
+	if known and known.left > 0 then
+		known.left -= 1
+		return known.cost
+	end
+	local sum = readSummary(path)
+	if not sum then
+		return if known then known.cost else 0
+	end
+	local len = cache[path].len
+	local wait = if known and known.len == len then math.min(known.wait * 2, MAX_WAIT) else 1
+	subs[path] = { cost = sum.cost, len = len, wait = wait, left = wait - 1 }
+	return sum.cost
+end
+
+-- What the subagents of the session in `path` cost, theirs included, and how many there are. omp keeps them in a
+-- folder named like the session's file.
+local function subagents(path: string): (number, number)
+	local folder = string.match(path, "^(.*)%.jsonl$")
+	if not folder or not tern.fs.exists(folder) then
+		return 0, 0
+	end
+	local cost, count = 0, 0
+	for _, name in tern.fs.list(folder) do
+		if string.sub(name, -6) == ".jsonl" and name ~= "changes.jsonl" then
+			local file = folder .. "/" .. name
+			local innerCost, innerCount = subagents(file)
+			cost += subCost(file) + innerCost
+			count += 1 + innerCount
+		end
+	end
+	return cost, count
+end
+
 local function collect(data: any)
 	local sum = readSummary(data.path)
 	if not sum or sum.turns == 0 then
 		return nil
 	end
+	local subsCost, subsCount = subagents(data.path)
 	local last = sum.last or {}
 	local timed = sum.timed or {}
 	return {
@@ -175,7 +216,7 @@ local function collect(data: any)
 			cache_write = last.cacheWrite or 0,
 			reasoning = last.reasoning or 0,
 		},
-		cost = { total = sum.cost, last = last.cost or 0 },
+		cost = { total = sum.cost, last = last.cost or 0, subagents = subsCost, subagent_count = subsCount },
 		cache_hit = cacheHit(sum.input, sum.cacheRead, sum.cacheWrite),
 		last_cache_hit = cacheHit(last.input or 0, last.cacheRead or 0, last.cacheWrite or 0),
 		context = last.context,

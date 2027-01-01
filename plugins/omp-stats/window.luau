@@ -2,13 +2,16 @@
 -- omp session by the host half (host.luau).
 --
 -- Only panes running omp show stats: "—" until the first finished reply, then
--- that pane's own numbers, kept so switching back shows them at once.
+-- that pane's own numbers, kept so switching back shows them at once. While omp
+-- shows a subagent, they are that subagent's.
 
-local POLL_MS = 3000
+local VIEW_MS = 1000 -- how often to look which agent omp shows: no event tells
+local READ_EVERY = 3 -- looks between two reads of the same session file
 local CARD_MAX = 200
 local BLANK = { text = "—", tone = "muted", title = "No finished omp reply yet" }
 
--- Panes running omp: pane id -> { file = its session file, stats = last answer, busy = request sent }
+-- Panes running omp: pane id -> { file = its session file, view = the agent omp shows, views = every one shown }.
+-- A view is { file = its session file, agent = a subagent's name, stats = last answer, busy = request sent }.
 local omp: { [number]: any } = {}
 
 local function trim(s: string): string
@@ -105,7 +108,13 @@ local function heading(text: string, right: string?): any
 end
 
 local function entryFor(pane: any): any
-	return if type(pane) == "table" then omp[pane.pane] else nil
+	local entry = if type(pane) == "table" then omp[pane.pane] else nil
+	return entry and entry.view
+end
+
+-- A card's first line; it names the subagent whose numbers follow.
+local function topHeading(view: any, text: string, right: string?): any
+	return heading(if view.agent then text .. " · " .. view.agent else text, right)
 end
 
 -- Whether the pane's shell is running omp, which Tern may not have matched to a session file yet.
@@ -170,7 +179,7 @@ tern.chrome.widget("stream", {
 
 		local tone = if stats.rate >= 80 then "accent" elseif stats.rate < 15 then "warn" else nil
 		local card = {
-			heading("Throughput", shortModel(stats.model)),
+			topHeading(entry, "Throughput", shortModel(stats.model)),
 			row("Last reply", rateFull(stats.rate), tone),
 		}
 		if type(stats.decode_rate) == "number" then
@@ -235,7 +244,7 @@ tern.chrome.widget("tokens", {
 		end
 
 		local card = {
-			heading("Session tokens", string.format("%d turns", stats.turns or 0)),
+			topHeading(entry, "Session tokens", string.format("%d turns", stats.turns or 0)),
 			row("Total", compact(t.total) .. " tok"),
 			row("Input", compact(t.input) .. " tok"),
 			row("Output", compact(t.output) .. " tok"),
@@ -265,7 +274,7 @@ tern.chrome.widget("tokens", {
 
 tern.chrome.widget("cost", {
 	name = "omp cost",
-	description = "API cost of the focused omp session",
+	description = "API cost of the omp agent on screen; the main agent's is followed by + all its subagents'",
 	icon = "tag",
 	styles = { "text" },
 	render = function(pane)
@@ -290,13 +299,21 @@ tern.chrome.widget("cost", {
 				}
 			end
 		end
-		local tone = if (c.total or 0) >= 20 then "error" elseif (c.total or 0) >= 5 then "warn" else nil
-		local card = {
-			heading("API spend", shortModel(stats.model)),
-			row("Session", money(c.total), tone),
-			row("Last reply", money(c.last)),
-			row("Avg / turn", money(avg), "muted"),
-		}
+		-- A subagent shows its own cost only.
+		local count = if entry.agent then 0 else c.subagent_count or 0
+		local subs = if count > 0 then c.subagents or 0 else 0
+		local all = (c.total or 0) + subs
+		local tone = if all >= 20 then "error" elseif all >= 5 then "warn" else nil
+		local card = { topHeading(entry, "API spend", shortModel(stats.model)) }
+		if count > 0 then
+			card[#card + 1] = row("Main agent", money(c.total))
+			card[#card + 1] = row(string.format("Subagents (%d)", count), money(subs))
+			card[#card + 1] = row("Total", money(all), tone)
+		else
+			card[#card + 1] = row(if entry.agent then "This subagent" else "Session", money(c.total), tone)
+		end
+		card[#card + 1] = row("Last reply", money(c.last))
+		card[#card + 1] = row("Avg / turn", money(avg), "muted")
 		if #bars >= 2 then
 			card[#card + 1] = {
 				label = string.format("Last %d turns", #bars),
@@ -309,7 +326,7 @@ tern.chrome.widget("cost", {
 			}
 		end
 		return {
-			text = money(c.total),
+			text = if subs > 0 then money(c.total) .. " +" .. money(subs) else money(c.total),
 			tone = tone,
 			card = card,
 		}
@@ -348,7 +365,7 @@ tern.chrome.widget("cache", {
 			end
 		end
 		local card = {
-			heading("Prompt cache", string.format("%d turns", stats.turns or 0)),
+			topHeading(entry, "Prompt cache", string.format("%d turns", stats.turns or 0)),
 			row("Session hit", pct(hit), tone, hit),
 			row("Last reply", pct(lastHit), lastTone, lastHit),
 			row("Cache read", compact(t.cache_read) .. " tok"),
@@ -399,7 +416,7 @@ tern.chrome.widget("context", {
 			end
 		end
 		local card = {
-			heading("Context window", shortModel(stats.model)),
+			topHeading(entry, "Context window", shortModel(stats.model)),
 			row("Prompt size", compact(stats.context) .. " tok"),
 			row("Cache read", compact(last.cache_read) .. " tok", "ok", (last.cache_read or 0) / ctx),
 		}
@@ -423,6 +440,73 @@ tern.chrome.widget("context", {
 
 -- ── Polling the host half ─────────────────────────────────────────────────
 
+-- The node under `node` whose id ends in `suffix`.
+local function findNode(node: any, suffix: string): any
+	if type(node) ~= "table" then
+		return nil
+	end
+	if type(node.id) == "string" and string.sub(node.id, -#suffix) == suffix then
+		return node
+	end
+	if type(node.c) == "table" then
+		for _, child in node.c do
+			local found = findNode(child, suffix)
+			if found then
+				return found
+			end
+		end
+	end
+	return nil
+end
+
+-- The name of the subagent omp shows in `pane` (`Anna`, nested `Anna.Bob`); nil for the main agent. omp's dock then
+-- holds the name (`…focus/agent`) and a way back to the main agent (`…focus/exit`).
+local function shownAgent(cx: any, pane: number): string?
+	local ok, tree = pcall(function()
+		return cx.session:surface(pane, { root = "dock", nodes = 800 })
+	end)
+	if not ok or type(tree) ~= "table" then
+		return nil
+	end
+	for _, root in { tree.main or false, tree.dock or false } do
+		local agent = findNode(root, "focus/agent")
+		local name = agent and type(agent.p) == "table" and agent.p.text
+		if type(name) == "string" and name ~= "" and findNode(root, "focus/exit") then
+			return name
+		end
+	end
+	return nil
+end
+
+-- omp keeps a subagent's session in a folder named like its parent's file: `Anna.Bob` of `chat.jsonl` is
+-- `chat/Anna/Anna.Bob.jsonl`.
+local function agentFile(main: string, name: string): string?
+	local path, id = string.match(main, "^(.*)%.jsonl$"), ""
+	if not path then
+		return nil
+	end
+	for i, level in string.split(name, ".") do
+		if not string.match(level, "^[%w_%-]+$") then
+			return nil
+		end
+		id = if i == 1 then level else id .. "." .. level
+		path ..= "/" .. id
+	end
+	return path .. ".jsonl"
+end
+
+-- Points `entry` at the agent omp shows; returns whether that is another one than before.
+local function look(cx: any, pane: number, entry: any): boolean
+	local agent = shownAgent(cx, pane)
+	if agent == entry.view.agent then
+		return false
+	end
+	local key = agent or ""
+	entry.views[key] = entry.views[key] or { file = agentFile(entry.file, agent :: string), agent = agent }
+	entry.view = entry.views[key]
+	return true
+end
+
 -- Brings `omp` up to date with the open panes. Tern names the session file each omp writes, so a
 -- pane never shows another chat's numbers; a pane that starts another chat begins blank again.
 local function track(cx: any)
@@ -438,7 +522,8 @@ local function track(cx: any)
 		if file or runsOmp(pane) then
 			local entry = omp[pane.pane]
 			if not entry or entry.file ~= file then
-				entry = { file = file }
+				local main = { file = file }
+				entry = { file = file, view = main, views = { [""] = main } }
 				changed = true
 			end
 			now[pane.pane] = entry
@@ -453,38 +538,49 @@ local function track(cx: any)
 	end
 end
 
-local function poll(cx: any)
+local looks = 0
+
+local function poll(cx: any, read: boolean)
 	track(cx)
 	local id = cx.session:focused()
 	local entry = id and omp[id]
-	if not entry or not entry.file or entry.busy then
+	if not entry or not entry.file then
 		return
 	end
-	entry.busy = true
+	if look(cx, id, entry) then
+		tern.chrome.refresh()
+		read = true
+	end
+	local view = entry.view
+	if not read or not view.file or view.busy then
+		return
+	end
+	view.busy = true
 	local sent, err = pcall(function()
-		cx.hosts:send(nil, { op = "stats", path = entry.file }):next(function(answer: any, sendErr: string?)
-			entry.busy = false
+		cx.hosts:send(nil, { op = "stats", path = view.file }):next(function(answer: any, sendErr: string?)
+			view.busy = false
 			-- A failed read keeps the last numbers; the next poll tries again.
 			if not sendErr and type(answer) == "table" and answer.ok and not answer.none then
-				entry.stats = answer
+				view.stats = answer
 				tern.chrome.refresh()
 			end
 		end)
 	end)
 	if not sent then
-		entry.busy = false
+		view.busy = false
 		error(err)
 	end
 end
 
 local function tick(cx: any)
-	tern.timer(POLL_MS, tick) -- first, so an error below does not end the polling
+	tern.timer(VIEW_MS, tick) -- first, so an error below does not end the polling
 	if cx then
-		poll(cx)
+		looks += 1
+		poll(cx, looks % READ_EVERY == 1)
 	end
 end
 
 tern.timer(50, tick)
 tern.on("focus", function(_, cx)
-	poll(cx)
+	poll(cx, true)
 end)

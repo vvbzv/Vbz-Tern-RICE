@@ -132,7 +132,7 @@ Tern config dir: `%APPDATA%\Tern` (Windows), `~/Library/Application Support/Tern
 
 ## Widget notes
 
-- `omp-stats` runs its `host.luau` on the session daemon and reads the chat file Tern reports for the focused tab, so custom `--session-dir` folders work too. Stats are from completed replies (tok/s, tokens, cost, cache hit, context) and show `—` until the first one. Each tab's last stats are remembered, so switching back shows them at once.
+- `omp-stats` runs its `host.luau` on the session daemon and reads the chat file Tern reports for the focused tab, so custom `--session-dir` folders work too. Stats are from completed replies (tok/s, tokens, cost, cache hit, context) and show `—` until the first one. Each tab's last stats are remembered, so switching back shows them at once. While omp shows a subagent, the numbers are that subagent's, and the hover card names it. On the main agent the cost reads `$main +$subagents`, with all of its subagents together; on a subagent it is that subagent's own.
 - `powerline/music` shows the playing song, with play/pause and skip when you hover. On Windows: the Spotify and YouTube Music apps, read from Windows' own list of playing media (no login; other apps and browser tabs are ignored). On macOS: the Spotify app, with its volume. On Linux it renders nothing and takes no space — remove it with **Edit widgets…** if you prefer.
 - `powerline/kube` is intentionally omitted (requires `kubectl`).
 - `powerline` Windows adaptation: `collect.py` patched for Windows date formatting and CPU sampling.
