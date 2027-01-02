@@ -37,6 +37,7 @@ local function summarize(content: string, path: string)
 		total = 0,
 		cost = 0,
 		lastTs = 0,
+		adhd = false, -- the i-have-adhd extension is on: its newest entry decides
 		last = nil :: any,
 		timed = nil :: any, -- the latest reply with a speed: an interrupted one has none
 		history = {} :: { any },
@@ -52,6 +53,10 @@ local function summarize(content: string, path: string)
 			if entry and type(entry.title) == "string" then
 				s.title = entry.title
 			end
+		elseif line:find('{"type":"custom","customType":"i-have-adhd-state"', 1, true) == 1 then
+			s.adhd = line:find('"enabled":true', 1, true) ~= nil
+		elseif line:find('{"type":"custom_message","customType":"i-have-adhd-rules"', 1, true) == 1 then
+			s.adhd = true -- on by default writes no state entry, only the rules
 		elseif line:find('{"type":"message",', 1, true) == 1 and line:find('"role":"assistant"', 1, true) then
 			local entry = decodeLine(line)
 			local m = entry and entry.message
@@ -190,6 +195,7 @@ local function collect(data: any)
 	return {
 		ok = true,
 		title = sum.title,
+		adhd = sum.adhd,
 		model = last.model,
 		provider = last.provider,
 		turns = sum.turns,

@@ -438,6 +438,19 @@ tern.chrome.widget("context", {
 	end,
 })
 
+tern.chrome.widget("adhd", {
+	name = "omp ADHD mode",
+	description = "Shows while the i-have-adhd extension is on in the omp chat on screen",
+	styles = { "text" },
+	render = function(pane)
+		local entry = entryFor(pane)
+		if not (entry and entry.stats and entry.stats.adhd) then
+			return nil
+		end
+		return { text = "● ADHD ON", tone = "ok", title = "Turn off with /i-have-adhd off" }
+	end,
+})
+
 -- ── Polling the host half ─────────────────────────────────────────────────
 
 -- The node under `node` whose id ends in `suffix`.
