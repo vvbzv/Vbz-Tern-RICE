@@ -61,6 +61,13 @@ PY
 # A function, so bash has read the whole script before running it when piped from curl.
 main() {
     local here="" config plugin sidebar other answer
+    # An open window keeps its settings in memory and can save them over the new ones. Tern's
+    # background daemon and tray, which outlive the window, have other ids and do not count.
+    if [[ "$(uname)" == Darwin && -n "$(lsappinfo find bundleid=so.stencil.tern 2>/dev/null)" ]]; then
+        echo "Tern is open, and it can overwrite the new settings. Nothing was changed." >&2
+        echo "Quit Tern (Cmd+Q), then run this again in another terminal app, such as Terminal." >&2
+        exit 1
+    fi
     # Run it: a Mac without the Command Line Tools has a python3 that only offers to install them.
     if ! python3 -c "" 2>/dev/null; then
         echo "Python 3 is needed by this installer and the widgets." >&2
@@ -167,7 +174,7 @@ PY
     fi
 
     echo "Vbz Tern RICE installed into $config (sidebar: $sidebar)"
-    echo "Restart Tern to apply everything."
+    echo "Open Tern to see it. If it is already open, restart it."
 }
 
 main "$@"

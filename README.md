@@ -77,6 +77,8 @@ Changes to Agent Deck here: its readers are one Python 3 script, `lib/readers.py
 
 Installs the theme, plugins, settings and fonts. Used daily on Windows and tested on macOS (Apple silicon); the Linux part has not been run on a real machine yet. It asks which [sidebar](#choose-your-sidebar) you want. Run it again to update.
 
+**Quit Tern first** (`⌘Q` on macOS) and use another terminal app: an open Tern window can save its old settings over the new ones. On macOS the installer stops if Tern is open.
+
 Windows (PowerShell):
 
 ```powershell
@@ -89,7 +91,7 @@ macOS / Linux:
 curl -fsSL https://raw.githubusercontent.com/vvbzv/Vbz-Tern-RICE/main/install.sh | bash
 ```
 
-Then restart Tern. The preset replaces matching keys in your `settings.json` and keeps the others; the previous file is saved beside it as `settings.json.<date>.bak`. Missing fonts are installed for the current user only, without administrator rights: Noto Sans Thai from this repo and JetBrainsMono Nerd Font v3.5.1 from the official release (about 7 MB, checksum verified). To install into another Tern config dir, set the `TERN_CONFIG_DIR` environment variable first.
+Then open Tern. The preset replaces matching keys in your `settings.json` and keeps the others; the previous file is saved beside it as `settings.json.<date>.bak`. Missing fonts are installed for the current user only, without administrator rights: Noto Sans Thai from this repo and JetBrainsMono Nerd Font v3.5.1 from the official release (about 7 MB, checksum verified). To install into another Tern config dir, set the `TERN_CONFIG_DIR` environment variable first.
 
 ### Plugins only
 
