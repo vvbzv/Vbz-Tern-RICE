@@ -48,6 +48,12 @@
       "id": "size"
     },
     {
+      "id": "gpu"
+    },
+    {
+      "id": "memory"
+    },
+    {
       "id": "powerline/cpu"
     },
     {

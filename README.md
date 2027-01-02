@@ -36,7 +36,7 @@ Based on [illustriousdevelopment/tern-themes](https://github.com/illustriousdeve
 - **Tool-call / work rows**: `.sf-tool.sf-work > .sf-tool-head` and `.sf-work .sf-row` at `opacity: 0.58`, full opacity on hover or when expanded.
 - **Chat boxes** (exact Night Owl Black colors): final answers in `#011627` with a `#5f7e97` border, your messages in `#131313` with a `#3b3b3b` border. The answer box appears once the turn finishes; mid-turn messages stay unboxed.
 - **Chat sentence font**: `Noto Sans Thai`, falling back to `Segoe UI`; code and terminal stay in JetBrains Mono. Change it with `--sl-read-face`, `--sl-read-ws` and `--sl-read-ls` in `slateline.css`, where the presets (including the previous JetBrains Mono look) are listed. Sentences use Medium 500 (`--sl-read-weight`), bold and headings SemiBold 600. `--sl-read-scale: 1.026` scales it to the same drawn letter height as JetBrains Mono.
-- **Widget bar**: Tern defaults + `omp-stats/{adhd,context,stream,tokens,cost,cache}` + `powerline/{music,cpu,date,clock,host}` (order as in `settings/settings.json`).
+- **Widget bar**: Tern defaults + Tern's own `gpu` and `memory` (RAM) + `omp-stats/{adhd,context,stream,tokens,cost,cache}` + `powerline/{music,cpu,date,clock,host}` (order as in `settings/settings.json`).
 
 ## Choose your sidebar
 
