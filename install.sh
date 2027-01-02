@@ -61,7 +61,14 @@ PY
 # A function, so bash has read the whole script before running it when piped from curl.
 main() {
     local here="" config plugin sidebar other answer
-    command -v python3 >/dev/null || { echo "python3 is needed to merge settings.json" >&2; exit 1; }
+    # Run it: a Mac without the Command Line Tools has a python3 that only offers to install them.
+    if ! python3 -c "" 2>/dev/null; then
+        echo "Python 3 is needed by this installer and the widgets." >&2
+        if [[ "$(uname)" == Darwin ]]; then
+            echo "Install it with: xcode-select --install   then run this again." >&2
+        fi
+        exit 1
+    fi
 
     if [[ -n "${BASH_SOURCE[0]:-}" ]]; then
         here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -138,6 +145,8 @@ PY
     cp "$here/themes/slateline.json" "$config/themes/slateline.json"
     rm -rf "$config/plugins/$other"
     for plugin in slateline powerline omp-stats files-width "$sidebar"; do
+        # Replaced whole, so files dropped from a newer version do not stay behind.
+        rm -rf "${config:?}/plugins/$plugin"
         mkdir -p "$config/plugins/$plugin"
         cp -R "$here/plugins/$plugin/." "$config/plugins/$plugin/"
     done

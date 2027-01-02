@@ -149,16 +149,17 @@ def music():
     if sys.platform != "darwin":
         return {"state": "unsupported"}
     script = '''
-if application "Spotify" is running then
-    tell application "Spotify"
-        if player state is playing or player state is paused then
-            return (player state as text) & character id 9 & (sound volume as text) & character id 9 & artist of current track & character id 9 & name of current track & character id 9 & album of current track
-        end if
-    end tell
-end if
+tell application "Spotify"
+    if player state is playing or player state is paused then
+        return (player state as text) & character id 9 & (sound volume as text) & character id 9 & artist of current track & character id 9 & name of current track & character id 9 & album of current track
+    end if
+end tell
 return "stopped"
 '''
     try:
+        # Checked outside the script: without Spotify installed, macOS cannot even compile it.
+        if subprocess.run(["/usr/bin/pgrep", "-x", "Spotify"], capture_output=True, timeout=2).returncode:
+            return {"state": "stopped"}
         parts = command(["/usr/bin/osascript", "-e", script]).split("\t", 4)
         if len(parts) == 5:
             return {"state": parts[0], "volume": int(parts[1]), "artist": parts[2], "title": parts[3], "album": parts[4]}
